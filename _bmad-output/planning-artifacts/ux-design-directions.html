@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>todo-sdd-bmad UX Design Directions</title>
+    <style>
+      :root {
+        --bg: #f4f1eb;
+        --surface: rgba(255, 255, 255, 0.72);
+        --surface-strong: rgba(255, 255, 255, 0.9);
+        --line: rgba(40, 52, 61, 0.12);
+        --text: #21313c;
+        --muted: #61727c;
+        --accent: #58748a;
+        --accent-soft: rgba(88, 116, 138, 0.12);
+        --success: #6e8770;
+        --error: #a25c52;
+        --shadow: 0 20px 60px rgba(36, 47, 54, 0.08);
+        --radius-xl: 28px;
+        --radius-lg: 20px;
+        --radius-md: 14px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: Manrope, "Segoe UI", sans-serif;
+        color: var(--text);
+        background:
+          radial-gradient(circle at top left, rgba(132, 157, 178, 0.18), transparent 30%),
+          linear-gradient(180deg, #f8f5f0 0%, var(--bg) 100%);
+      }
+
+      a {
+        color: inherit;
+      }
+
+      .shell {
+        width: min(1360px, calc(100% - 48px));
+        margin: 0 auto;
+        padding: 40px 0 80px;
+      }
+
+      .hero {
+        display: grid;
+        grid-template-columns: 1.3fr 0.7fr;
+        gap: 24px;
+        margin-bottom: 28px;
+      }
+
+      .panel {
+        background: var(--surface);
+        border: 1px solid rgba(255, 255, 255, 0.8);
+        backdrop-filter: blur(18px);
+        box-shadow: var(--shadow);
+        border-radius: var(--radius-xl);
+      }
+
+      .hero-copy {
+        padding: 32px;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 14px;
+        background: rgba(255, 255, 255, 0.72);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        color: var(--muted);
+        font-size: 13px;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        margin: 18px 0 12px;
+        font-size: clamp(36px, 6vw, 60px);
+        line-height: 0.95;
+        letter-spacing: -0.04em;
+      }
+
+      .hero-copy p {
+        margin: 0;
+        max-width: 62ch;
+        color: var(--muted);
+        font-size: 16px;
+        line-height: 1.7;
+      }
+
+      .hero-aside {
+        padding: 28px;
+        display: grid;
+        gap: 14px;
+        align-content: start;
+      }
+
+      .metric {
+        padding: 16px 18px;
+        background: var(--surface-strong);
+        border: 1px solid var(--line);
+        border-radius: var(--radius-md);
+      }
+
+      .metric strong,
+      .legend strong {
+        display: block;
+        margin-bottom: 4px;
+        font-size: 14px;
+      }
+
+      .metric span,
+      .legend span {
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.5;
+      }
+
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 18px;
+        margin-bottom: 20px;
+      }
+
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 14px;
+        background: var(--surface-strong);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      .tag::before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background: var(--accent);
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px;
+      }
+
+      .direction {
+        overflow: hidden;
+        transition: transform 180ms ease, box-shadow 180ms ease;
+      }
+
+      .direction:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 26px 80px rgba(36, 47, 54, 0.12);
+      }
+
+      .direction-header {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 24px 24px 10px;
+      }
+
+      .direction h2 {
+        margin: 0;
+        font-size: 24px;
+        letter-spacing: -0.03em;
+      }
+
+      .direction p {
+        margin: 8px 0 0;
+        color: var(--muted);
+        line-height: 1.6;
+      }
+
+      .direction-meta {
+        text-align: right;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.4;
+      }
+
+      .mockup {
+        margin: 20px;
+        border-radius: 24px;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        background: #fbfaf7;
+      }
+
+      .app {
+        min-height: 520px;
+        padding: 20px;
+        display: grid;
+        gap: 18px;
+      }
+
+      .app-topbar,
+      .app-side,
+      .list-card,
+      .task-row,
+      .summary-card,
+      .input-card,
+      .split-pane,
+      .mini-stat {
+        border: 1px solid rgba(26, 36, 42, 0.09);
+      }
+
+      .app-topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 14px 16px;
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.75);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 700;
+        letter-spacing: -0.03em;
+      }
+
+      .brand-mark {
+        width: 34px;
+        height: 34px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, rgba(88, 116, 138, 0.9), rgba(88, 116, 138, 0.45));
+      }
+
+      .subtle {
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .button {
+        padding: 10px 14px;
+        border-radius: 999px;
+        border: 0;
+        background: var(--accent);
+        color: #f7fafc;
+        font: inherit;
+      }
+
+      .button.alt {
+        background: rgba(255, 255, 255, 0.82);
+        color: var(--text);
+        border: 1px solid var(--line);
+      }
+
+      .input-card {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 16px;
+        border-radius: 20px;
+        background: rgba(255, 255, 255, 0.82);
+      }
+
+      .placeholder {
+        color: #7d8c95;
+      }
+
+      .summary-row,
+      .task-stack,
+      .two-col,
+      .split-grid {
+        display: grid;
+        gap: 14px;
+      }
+
+      .summary-row {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .summary-card,
+      .mini-stat {
+        padding: 16px;
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.72);
+      }
+
+      .summary-card strong,
+      .mini-stat strong {
+        display: block;
+        font-size: 28px;
+        letter-spacing: -0.05em;
+      }
+
+      .list-card {
+        padding: 18px;
+        border-radius: 24px;
+        background: rgba(255, 255, 255, 0.84);
+      }
+
+      .list-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 14px;
+      }
+
+      .task-row {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: 14px;
+        padding: 14px;
+        border-radius: 18px;
+        background: rgba(250, 249, 246, 0.9);
+        margin-top: 10px;
+      }
+
+      .task-row.completed {
+        background: rgba(110, 135, 112, 0.12);
+      }
+
+      .checkbox {
+        width: 18px;
+        height: 18px;
+        border-radius: 999px;
+        border: 2px solid rgba(33, 49, 60, 0.25);
+      }
+
+      .checkbox.done {
+        border-color: var(--success);
+        background: radial-gradient(circle at center, var(--success) 0 45%, transparent 48%);
+      }
+
+      .task-title {
+        font-weight: 700;
+      }
+
+      .task-title.done {
+        color: #52645a;
+        text-decoration: line-through;
+      }
+
+      .task-note {
+        margin-top: 4px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 8px 11px;
+        border-radius: 999px;
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .two-col {
+        grid-template-columns: 240px 1fr;
+      }
+
+      .app-side {
+        padding: 18px;
+        border-radius: 24px;
+        background: rgba(255, 255, 255, 0.7);
+      }
+
+      .nav-item {
+        padding: 12px 14px;
+        border-radius: 16px;
+        color: var(--muted);
+        margin-top: 8px;
+      }
+
+      .nav-item.active {
+        background: rgba(88, 116, 138, 0.12);
+        color: var(--text);
+        font-weight: 700;
+      }
+
+      .split-grid {
+        grid-template-columns: 1.1fr 0.9fr;
+      }
+
+      .split-pane {
+        padding: 18px;
+        border-radius: 24px;
+        background: rgba(255, 255, 255, 0.8);
+      }
+
+      .direction-notes {
+        padding: 0 24px 24px;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .note {
+        padding: 12px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.62);
+        border: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.5;
+      }
+
+      .d1 .app {
+        background: linear-gradient(180deg, #fbfaf7 0%, #f1ece4 100%);
+      }
+
+      .d2 .app {
+        background: linear-gradient(180deg, #f6f3ee 0%, #ebe6de 100%);
+      }
+
+      .d3 .app {
+        background: linear-gradient(180deg, #f5f6f4 0%, #edf2ee 100%);
+      }
+
+      .d4 .app {
+        background: linear-gradient(180deg, #f7f4ef 0%, #efe6da 100%);
+      }
+
+      .d5 .app {
+        background: linear-gradient(180deg, #f2f1ee 0%, #e5e7e8 100%);
+      }
+
+      .d6 .app {
+        background: linear-gradient(180deg, #f8f4ee 0%, #efe9df 100%);
+      }
+
+      .footer {
+        margin-top: 26px;
+        padding: 20px 24px;
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        align-items: center;
+      }
+
+      @media (max-width: 1100px) {
+        .hero,
+        .grid {
+          grid-template-columns: 1fr;
+        }
+
+        .two-col,
+        .split-grid,
+        .direction-notes,
+        .summary-row {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 720px) {
+        .shell {
+          width: min(100% - 24px, 1360px);
+          padding-top: 24px;
+        }
+
+        .hero-copy,
+        .hero-aside,
+        .direction-header,
+        .direction-notes,
+        .footer {
+          padding-left: 18px;
+          padding-right: 18px;
+        }
+
+        .mockup {
+          margin: 14px;
+        }
+
+        .app {
+          min-height: auto;
+          padding: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <section class="hero">
+        <div class="panel hero-copy">
+          <span class="eyebrow">UX Design Directions</span>
+          <h1>Calm precision for capturing and clearing tasks.</h1>
+          <p>
+            These six directions all follow the same UX brief: low visual noise, a spacious planning surface, API-backed trust,
+            and a seamless full loop from capture to completion. The differences are in hierarchy, density, and how explicitly each
+            layout communicates progress.
+          </p>
+        </div>
+        <aside class="panel hero-aside">
+          <div class="metric">
+            <strong>Reference energy</strong>
+            <span>Linear-like clarity, softened for a calmer and more breathable planning experience.</span>
+          </div>
+          <div class="metric">
+            <strong>Evaluate for</strong>
+            <span>Layout intuitiveness, feedback quietness, task scan speed, and how much calm survives on mobile.</span>
+          </div>
+          <div class="metric">
+            <strong>Best fit signal</strong>
+            <span>The direction that makes tasks feel easiest to enter, clearest to read, and cleanest to resolve.</span>
+          </div>
+        </aside>
+      </section>
+
+      <section class="panel legend">
+        <div class="tag">Warm off-white foundation</div>
+        <div class="tag">Muted slate-blue actions</div>
+        <div class="tag">Subdued sage completion state</div>
+        <div class="tag">Manrope-led typography</div>
+        <div class="tag">8px rhythm with generous spacing</div>
+      </section>
+
+      <section class="grid">
+        <article class="panel direction d1">
+          <header class="direction-header">
+            <div>
+              <h2>Direction 1: Quiet Canvas</h2>
+              <p>A centered, airy workspace that treats the list as the whole product.</p>
+            </div>
+            <div class="direction-meta">Best for<br />maximum calm</div>
+          </header>
+          <div class="mockup">
+            <div class="app">
+              <div class="app-topbar">
+                <div class="brand"><div class="brand-mark"></div>Today, lightly held</div>
+                <button class="button alt">Archive completed</button>
+              </div>
+              <div class="input-card">
+                <div>
+                  <div class="subtle">Capture a task</div>
+                  <div class="placeholder">Write the next thing you need to remember...</div>
+                </div>
+                <button class="button">Add task</button>
+              </div>
+              <div class="summary-row">
+                <div class="summary-card"><span class="subtle">Active</span><strong>6</strong></div>
+                <div class="summary-card"><span class="subtle">Completed</span><strong>3</strong></div>
+                <div class="summary-card"><span class="subtle">Cleared today</span><strong>2</strong></div>
+              </div>
+              <div class="list-card">
+                <div class="list-head">
+                  <strong>Current tasks</strong>
+                  <span class="pill">Seamless loop</span>
+                </div>
+                <div class="task-row">
+                  <div class="checkbox"></div>
+                  <div><div class="task-title">Send project status update</div><div class="task-note">Clear and visible with no extra fields.</div></div>
+                  <span class="subtle">Today</span>
+                </div>
+                <div class="task-row">
+                  <div class="checkbox"></div>
+                  <div><div class="task-title">Refine home page loading state</div><div class="task-note">Actions feel immediate, feedback stays quiet.</div></div>
+                  <span class="subtle">In progress</span>
+                </div>
+                <div class="task-row completed">
+                  <div class="checkbox done"></div>
+                  <div><div class="task-title done">Outline API validation cases</div><div class="task-note">Completion is calm, not celebratory.</div></div>
+                  <span class="subtle">Done</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="direction-notes">
+            <div class="note">Highest whitespace budget of all directions.</div>
+            <div class="note">Best when the product should feel reflective and mentally light.</div>
+            <div class="note">Risk: can feel too soft if stronger structure is needed.</div>
+          </div>
+        </article>
+
+        <article class="panel direction d2">
+          <header class="direction-header">
+            <div>
+              <h2>Direction 2: Structured Ledger</h2>
+              <p>A more explicit hierarchy with a calm sidebar and tighter task organization.</p>
+            </div>
+            <div class="direction-meta">Best for<br />clear structure</div>
+          </header>
+          <div class="mockup">
+            <div class="app two-col">
+              <aside class="app-side">
+                <div class="brand"><div class="brand-mark"></div>Order</div>
+                <div class="nav-item active">Inbox</div>
+                <div class="nav-item">Today</div>
+                <div class="nav-item">Completed</div>
+                <div class="nav-item">Review</div>
+              </aside>
+              <div>
+                <div class="app-topbar">
+                  <div><strong>Inbox</strong><div class="subtle">Mental notes, made visible</div></div>
+                  <button class="button">New task</button>
+                </div>
+                <div class="input-card" style="margin-top: 14px;">
+                  <div class="placeholder">Capture the next loose thought...</div>
+                  <button class="button alt">Quick add</button>
+                </div>
+                <div class="list-card" style="margin-top: 14px;">
+                  <div class="task-row">
+                    <div class="checkbox"></div>
+                    <div><div class="task-title">Review Docker health check wording</div><div class="task-note">Structured, but still soft.</div></div>
+                    <span class="pill">Active</span>
+                  </div>
+                  <div class="task-row">
+                    <div class="checkbox"></div>
+                    <div><div class="task-title">Trim visual noise from empty state</div><div class="task-note">Tighter hierarchy with clean grouping.</div></div>
+                    <span class="subtle">Today</span>
+                  </div>
+                  <div class="task-row completed">
+                    <div class="checkbox done"></div>
+                    <div><div class="task-title done">Define completion feedback pattern</div><div class="task-note">Completion remains subdued and readable.</div></div>
+                    <span class="subtle">Done</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="direction-notes">
+            <div class="note">Strongest sense of information architecture.</div>
+            <div class="note">Good if future growth like filters or sections is likely.</div>
+            <div class="note">Risk: can drift toward productivity-tool formality.</div>
+          </div>
+        </article>
+
+        <article class="panel direction d3">
+          <header class="direction-header">
+            <div>
+              <h2>Direction 3: Soft Panels</h2>
+              <p>Sectioned cards and gentle surfaces that make progress feel settled and tangible.</p>
+            </div>
+            <div class="direction-meta">Best for<br />warm progress</div>
+          </header>
+          <div class="mockup">
+            <div class="app">
+              <div class="split-grid">
+                <div class="split-pane">
+                  <div class="subtle">Morning capture</div>
+                  <h3 style="margin: 8px 0 16px; font-size: 30px; letter-spacing: -0.04em;">Everything in one calm stack.</h3>
+                  <div class="input-card">
+                    <div class="placeholder">Add the next thing on your mind</div>
+                    <button class="button">Add</button>
+                  </div>
+                </div>
+                <div class="split-pane">
+                  <div class="summary-row">
+                    <div class="mini-stat"><span class="subtle">Pending</span><strong>4</strong></div>
+                    <div class="mini-stat"><span class="subtle">Done</span><strong>7</strong></div>
+                    <div class="mini-stat"><span class="subtle">Calm score</span><strong>Low noise</strong></div>
+                  </div>
+                </div>
+              </div>
+              <div class="list-card">
+                <div class="list-head"><strong>Task flow</strong><span class="subtle">Panels create gentle separation</span></div>
+                <div class="task-stack">
+                  <div class="task-row"><div class="checkbox"></div><div><div class="task-title">Prepare planning notes</div><div class="task-note">Readable stacking and soft surfaces.</div></div><span class="subtle">Next</span></div>
+                  <div class="task-row"><div class="checkbox"></div><div><div class="task-title">Tighten keyboard states</div><div class="task-note">Quiet affordances for mouse and keyboard.</div></div><span class="subtle">Ready</span></div>
+                  <div class="task-row completed"><div class="checkbox done"></div><div><div class="task-title done">Clear yesterday's completed items</div><div class="task-note">Completion feels grounded, not sharp.</div></div><span class="subtle">Done</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="direction-notes">
+            <div class="note">Most emotionally aligned with calm and accomplishment.</div>
+            <div class="note">Progress feels visible through surfaces rather than alerts.</div>
+            <div class="note">Risk: too much panelization can reduce immediacy.</div>
+          </div>
+        </article>
+
+        <article class="panel direction d4">
+          <header class="direction-header">
+            <div>
+              <h2>Direction 4: Focus Column</h2>
+              <p>A single dominant vertical flow optimized for quick capture and list scanning.</p>
+            </div>
+            <div class="direction-meta">Best for<br />mobile continuity</div>
+          </header>
+          <div class="mockup">
+            <div class="app" style="max-width: 480px; margin: 0 auto;">
+              <div class="app-topbar">
+                <div><strong>Today</strong><div class="subtle">One column, no detours</div></div>
+                <button class="button alt">Filter</button>
+              </div>
+              <div class="input-card">
+                <div class="placeholder">Capture and move on...</div>
+                <button class="button">Add</button>
+              </div>
+              <div class="list-card">
+                <div class="task-row"><div class="checkbox"></div><div><div class="task-title">Polish onboarding copy</div><div class="task-note">Tall rhythm built for touch and scan speed.</div></div><span class="subtle">AM</span></div>
+                <div class="task-row"><div class="checkbox"></div><div><div class="task-title">Review accessibility contrast</div><div class="task-note">Minimal surface changes, clear structure.</div></div><span class="subtle">PM</span></div>
+                <div class="task-row completed"><div class="checkbox done"></div><div><div class="task-title done">Ship PRD validation notes</div><div class="task-note">Completed items sink softly into the stack.</div></div><span class="subtle">Done</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="direction-notes">
+            <div class="note">Most elegant responsive behavior of the set.</div>
+            <div class="note">Strong for task flow with very few competing elements.</div>
+            <div class="note">Risk: less room for secondary context or future expansion.</div>
+          </div>
+        </article>
+
+        <article class="panel direction d5">
+          <header class="direction-header">
+            <div>
+              <h2>Direction 5: Split Horizon</h2>
+              <p>A composed split layout where capture and active work share equal weight.</p>
+            </div>
+            <div class="direction-meta">Best for<br />balanced workspace</div>
+          </header>
+          <div class="mockup">
+            <div class="app split-grid">
+              <div class="split-pane">
+                <div class="subtle">Capture</div>
+                <h3 style="margin: 6px 0 16px; font-size: 28px; letter-spacing: -0.04em;">Put it down before it becomes clutter.</h3>
+                <div class="input-card">
+                  <div class="placeholder">Task title</div>
+                  <button class="button">Save</button>
+                </div>
+                <div class="summary-card" style="margin-top: 14px;"><span class="subtle">Promise</span><strong>Fast in, clear out</strong></div>
+              </div>
+              <div class="split-pane">
+                <div class="list-head"><strong>Active flow</strong><span class="pill">2 left today</span></div>
+                <div class="task-row"><div class="checkbox"></div><div><div class="task-title">Write README run steps</div><div class="task-note">Capture and resolution stay visibly linked.</div></div><span class="subtle">Now</span></div>
+                <div class="task-row"><div class="checkbox"></div><div><div class="task-title">Tidy API error copy</div><div class="task-note">Balanced layout keeps both sides useful.</div></div><span class="subtle">Next</span></div>
+                <div class="task-row completed"><div class="checkbox done"></div><div><div class="task-title done">Refine empty state heading</div><div class="task-note">Progress has a place without dominating.</div></div><span class="subtle">Done</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="direction-notes">
+            <div class="note">Strongest expression of the full loop as one continuous workspace.</div>
+            <div class="note">Useful if capture deserves equal prominence to review.</div>
+            <div class="note">Risk: split layouts can feel less calm on smaller screens.</div>
+          </div>
+        </article>
+
+        <article class="panel direction d6">
+          <header class="direction-header">
+            <div>
+              <h2>Direction 6: Progress Bands</h2>
+              <p>Layered sections for active, next, and completed work with very explicit status rhythm.</p>
+            </div>
+            <div class="direction-meta">Best for<br />state clarity</div>
+          </header>
+          <div class="mockup">
+            <div class="app">
+              <div class="app-topbar">
+                <div><strong>Flow overview</strong><div class="subtle">Status-separated without loud colors</div></div>
+                <button class="button alt">Review all</button>
+              </div>
+              <div class="list-card">
+                <div class="list-head"><strong>Capture band</strong><span class="subtle">Immediate entry</span></div>
+                <div class="input-card"><div class="placeholder">Add something you do not want to hold in your head</div><button class="button">Add</button></div>
+              </div>
+              <div class="list-card" style="background: rgba(255,255,255,0.72);">
+                <div class="list-head"><strong>Active band</strong><span class="pill">Priority by visibility</span></div>
+                <div class="task-row"><div class="checkbox"></div><div><div class="task-title">Check route handler edge cases</div><div class="task-note">Active items are visually crisp.</div></div><span class="subtle">Open</span></div>
+              </div>
+              <div class="list-card" style="background: rgba(110, 135, 112, 0.08);">
+                <div class="list-head"><strong>Completed band</strong><span class="subtle">Accomplishment without noise</span></div>
+                <div class="task-row completed"><div class="checkbox done"></div><div><div class="task-title done">Reduce visual clutter in layout</div><div class="task-note">Completion has its own calm zone.</div></div><span class="subtle">Done</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="direction-notes">
+            <div class="note">Best state legibility across the whole system.</div>
+            <div class="note">Strong if completed work should feel intentionally resolved.</div>
+            <div class="note">Risk: more segmentation can reduce the feeling of one clean list.</div>
+          </div>
+        </article>
+      </section>
+
+      <section class="panel footer">
+        <div>
+          <strong>Recommended starting points</strong>
+          <div class="subtle">For this brief, Direction 1, Direction 3, and Direction 4 are the strongest candidates.</div>
+        </div>
+        <div class="subtle">File: _bmad-output/planning-artifacts/ux-design-directions.html</div>
+      </section>
+    </main>
+  </body>
+</html>
