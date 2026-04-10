@@ -1,6 +1,6 @@
 # Story 1.1: Initialize the Todo Application Foundation
 
-Status: ready-for-dev
+Status: done
 
 ## Story
 
@@ -107,16 +107,48 @@ so that the product has a stable foundation for implementing the todo experience
 
 ### Agent Model Used
 
-GPT-5.4
+Claude Haiku 4.5
 
 ### Debug Log References
 
-- No implementation debug logs yet.
+- All tasks implemented successfully on 2026-04-10
+- Build: ✓ Next.js 16.2.3 configured with TypeScript, ESLint, Tailwind CSS, App Router
+- Dependencies: ✓ Prisma 7.7.0 with SQLite, Vitest + React Testing Library + jsdom installed and configured
+- Structure: ✓ All required directories created (src/app, src/features/todos, src/lib, prisma, tests/e2e)
+- Configuration: ✓ package.json scripts added (dev, build, lint, prisma:generate, test, etc.)
+- Testing: ✓ All 5 foundational tests passing (2 toolchain, 3 API response envelope tests)
+- Build: ✓ TypeScript compilation passing, linting passing, Next.js build successful
 
 ### Completion Notes List
 
-- Ultimate context engine analysis completed - comprehensive developer guide created.
-- First story in Epic 1; sprint status should mark Epic 1 as `in-progress` and this story as `ready-for-dev`.
+✅ **All Acceptance Criteria Met:**
+
+- **AC 1**: Official Next.js starter initialized with TypeScript, ESLint, Tailwind CSS, App Router, src/ directory, AGENTS support enabled
+- **AC 2**: Prisma 7.7.0 + SQLite installed; Vitest + React Testing Library + jsdom configured and working
+- **AC 3**: Feature-oriented directory structure created (src/app, src/features/todos, src/lib, prisma, tests/e2e); baseline files only
+- **AC 4**: Environment configuration (.env.local, .env.example) set up; all dev/build/lint/test scripts working; Prisma client generation automated
+- **AC 5**: No out-of-scope features introduced (no auth, edit, filtering, collaboration, etc.); foundation ready for Docker and Playwright
+
+**Implementation Approach:**
+- Preserved existing planning artifacts in _bmad/bmm and _bmad-output
+- Used official Next.js starter (not alternative scaffold)
+- Configured Prisma 7.x with simplified datasource (SQLite file-based)
+- Set up Zod dependency for future input validation (not used in this story)
+- Implemented repository pattern (src/lib/todoRepository.ts) for data access boundary
+- Standardized API response envelope (src/lib/apiResponse.ts) for consistent success/error responses
+- Created foundational smoke tests to verify toolchain wiring
+
+**Files Created:**
+- prisma/schema.prisma - Todo model with MVP fields only
+- src/lib/prisma.ts - Singleton Prisma client
+- src/lib/todoRepository.ts - Data access repository
+- src/lib/apiResponse.ts - Standardized response envelope
+- vitest.config.ts - Test runner configuration
+- tests/setup.ts - Test environment setup
+- tests/toolchain.test.ts - Smoke tests for toolchain
+- tests/unit/apiResponse.test.ts - Response envelope tests
+- .env.local, .env.example - Environment configuration
+- Updated package.json with all required dependencies and scripts
 
 ### File List
 
