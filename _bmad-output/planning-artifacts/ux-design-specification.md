@@ -446,6 +446,28 @@ The purpose of these design-system components is to create a stable base, not to
 
 ### Custom Components
 
+### Input
+
+**Purpose:** Provide a shared text input primitive that supports consistent labeling, validation messaging, and visual state handling across the product.  
+**Usage:** Used anywhere the interface needs a form field, including task capture and any future lightweight settings or retry flows.  
+**Anatomy:** Label, input control, optional supporting text, optional inline error message.  
+**States:** Default, focused, typing, disabled, invalid, loading-adjacent if paired with async submission.  
+**Variants:** Base text input first; allow size and layout adaptations only if they preserve a single recognizable input pattern.  
+**Accessibility:** Must accept a visible label or equivalent accessible name, associate the error message to the control, expose invalid state semantically, and preserve clear keyboard focus visibility.  
+**Content Guidelines:** Labels should be short and unambiguous. Error messages should explain the issue plainly and tell the user what to correct when possible.  
+**Interaction Behavior:** The shared Input component should accept a `label` prop and an `errorMessage` prop in addition to standard native input props. It should render validation feedback locally and consistently without requiring each product component to rebuild label and error wiring.
+
+### Button
+
+**Purpose:** Provide a shared action primitive that keeps button behavior, state communication, and visual emphasis consistent across the application.  
+**Usage:** Used for primary progression, secondary support actions, retry flows, and any explicit destructive or tertiary actions that need a standard interaction model.  
+**Anatomy:** Button element, label content, optional icon, optional loading indicator.  
+**States:** Default, hover, focused, pressed, loading, disabled, destructive where applicable.  
+**Variants:** Must support semantic variants such as `primary`, `secondary`, and any additional restrained variants needed for tertiary or destructive actions. Variant styling should communicate hierarchy clearly without breaking the calm visual tone.  
+**Accessibility:** Must expose `aria-busy` while loading, expose `aria-disabled` when disabled, preserve keyboard operability when interactive, and maintain visible focus treatment and sufficient contrast in every variant.  
+**Content Guidelines:** Labels should use clear action language and avoid vague button text. Loading states should keep users oriented by preserving readable button intent where possible.  
+**Interaction Behavior:** The shared Button component should centralize loading and disabled behavior so product components do not implement these states ad hoc. When loading, it should prevent accidental repeat actions and communicate busy state consistently. When disabled, it should communicate non-interactivity both visually and semantically.
+
 ### Task Capture Input
 
 **Purpose:** Provide the clearest and fastest way to move a task out of the user’s head and into the system.  

@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import { TodoList } from '@/features/todos/TodoList';
+import { TaskCaptureInput } from '@/features/todos/TaskCaptureInput';
 
 export default function Home() {
   return (
@@ -13,6 +14,11 @@ export default function Home() {
           <p className="text-base md:text-lg text-calm-text-secondary leading-relaxed">
             Manage your daily tasks and stay organized.
           </p>
+        </div>
+
+        {/* Task capture input - calm form for creating new todos */}
+        <div className="mb-8 md:mb-12">
+          <TaskCaptureInput />
         </div>
 
         {/* Suspense boundary for server component data fetching */}
