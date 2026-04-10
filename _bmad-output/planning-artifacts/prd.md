@@ -304,6 +304,8 @@ The purpose of the MVP is not to prove market differentiation. It is to prove th
 
 ### Reviewer & Traceability Capabilities
 
+Course-correction note 2026-04-10: FR24 through FR28 are retained for traceability to the original review-oriented scope, but they are formally deferred from the active 3-epic MVP delivery plan and will not block current implementation sprint execution.
+
 - FR24: Reviewers can inspect a PRD that defines the product scope, success criteria, journeys, and requirements.
 - FR25: Reviewers can trace implemented functionality back to documented requirements and planned scope.
 - FR26: Reviewers can inspect evidence of automated testing for the product.

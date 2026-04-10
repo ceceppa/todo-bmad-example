@@ -186,17 +186,18 @@ pnpm create next-app@latest todo-sdd-bmad
 
 **Data Modeling Approach**
 - Start with a single primary `Todo` model
-- Recommended fields:
+- Recommended MVP fields:
   - `id`
   - `title`
-  - `description` nullable
   - `completed`
   - `createdAt`
   - `updatedAt`
+- Optional post-MVP fields to defer unless scope changes later:
+  - `description` nullable
   - `dueDate` nullable
   - `displayOrder` nullable
 - Use hard deletes in MVP instead of soft deletes
-- Rationale: keeps CRUD logic simple and matches the learning/demo objective
+- Rationale: keeps CRUD logic simple and matches the current MVP scope and UX direction
 
 **Data Validation Strategy**
 - Use Zod 4.3.6 schemas for:

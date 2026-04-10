@@ -3,6 +3,7 @@ stepsCompleted:
   - 1
   - 2
   - 3
+  - 4
 inputDocuments:
   - /Users/asenese/Projects/bmad-mano/todo-sdd-bmad/_bmad-output/planning-artifacts/prd.md
   - /Users/asenese/Projects/bmad-mano/todo-sdd-bmad/_bmad-output/planning-artifacts/architecture.md
@@ -13,7 +14,8 @@ project_name: 'todo-sdd-bmad'
 user_name: 'AS'
 date: '2026-04-10'
 workflowType: 'epics-and-stories'
-status: 'stories-generated'
+status: 'complete'
+completedAt: '2026-04-10'
 ---
 
 # todo-sdd-bmad - Epic Breakdown
@@ -83,7 +85,7 @@ NFR3: Performance expectations apply to modern desktop and mobile browsers suppo
 NFR4: Todo data must remain consistent between user-visible state and stored system state.
 NFR5: Failed operations must not leave the user in an ambiguous state about whether a change succeeded.
 NFR6: The application must remain usable when empty, loading, and error conditions occur.
-NFR7: The local application stack must start and run successfully through the documented local execution workflow for reviewer and developer verification.
+NFR7: The local application stack must start and run successfully through the documented local execution workflow for developer and operator verification.
 NFR8: The MVP should align with WCAG AA-oriented accessibility practices appropriate for a public-facing web application exercise.
 NFR9: Core user actions must be operable through keyboard-accessible controls.
 NFR10: Status changes, error states, and task-state distinctions must be communicated clearly through accessible interface patterns.
@@ -206,6 +208,8 @@ As a developer,
 I want the project initialized with the agreed application stack and structure,
 So that the product has a stable foundation for implementing the todo experience.
 
+**FRs implemented:** FR14, FR19, FR20, FR21
+
 **Acceptance Criteria:**
 
 **Given** the repository contains planning artifacts but no implemented application foundation
@@ -234,6 +238,8 @@ As an end user,
 I want the application to load persisted todos from a reliable backend,
 So that I can see my current tasks as soon as I open the app.
 
+**FRs implemented:** FR2, FR6, FR7, FR8, FR9, FR19, FR21
+
 **Acceptance Criteria:**
 
 **Given** the application has a configured SQLite database and Todo model
@@ -242,7 +248,7 @@ So that I can see my current tasks as soon as I open the app.
 
 **Given** persisted todo data exists
 **When** the todo list is rendered
-**Then** each item displays the required task information and completion state clearly enough for immediate scanning
+**Then** each item displays the required task information, including basic metadata such as creation time, and completion state clearly enough for immediate scanning
 
 **Given** no todos exist yet
 **When** the initial read completes
@@ -265,6 +271,8 @@ So that I can see my current tasks as soon as I open the app.
 As an end user,
 I want the application workspace to feel calm, clear, and immediately understandable,
 So that I can orient myself and manage tasks without friction.
+
+**FRs implemented:** FR9, FR15, FR16, FR17, FR18
 
 **Acceptance Criteria:**
 
@@ -301,6 +309,8 @@ So that I can orient myself and manage tasks without friction.
 As an end user,
 I want to enter a task and have it appear immediately in the list,
 So that I can move tasks out of my head with minimal friction.
+
+**FRs implemented:** FR1, FR10, FR11, FR12, FR13, FR20, FR21, FR23
 
 **Acceptance Criteria:**
 
@@ -342,6 +352,8 @@ As an end user,
 I want to mark a task complete and see that change reflected immediately and reliably,
 So that I feel visible progress and trust that the system recorded it.
 
+**FRs implemented:** FR3, FR4, FR10, FR13, FR23, FR35, FR36
+
 **Acceptance Criteria:**
 
 **Given** an active todo is visible in the task list
@@ -373,6 +385,8 @@ So that I feel visible progress and trust that the system recorded it.
 As an end user,
 I want to remove a task cleanly from the list,
 So that I can keep the workspace current without confusion or clutter.
+
+**FRs implemented:** FR5, FR10, FR11, FR12, FR13, FR35
 
 **Acceptance Criteria:**
 
@@ -406,6 +420,8 @@ As an end user,
 I want task actions to fail gracefully with clear recovery paths,
 So that I stay oriented even when the system cannot complete a request.
 
+**FRs implemented:** FR10, FR11, FR12, FR13, FR22, FR23, FR37
+
 **Acceptance Criteria:**
 
 **Given** a task action such as create, complete, or delete is in progress
@@ -437,6 +453,8 @@ So that I stay oriented even when the system cannot complete a request.
 As an end user,
 I want completion, deletion, feedback, and task states to remain clear and accessible,
 So that I can use the product confidently across keyboard and assistive interaction modes.
+
+**FRs implemented:** FR18, FR35, FR36, FR37, FR38
 
 **Acceptance Criteria:**
 
@@ -474,6 +492,8 @@ As a developer,
 I want a documented and working local development setup,
 So that I can start the app, understand the project, and begin iterating quickly.
 
+**FRs implemented:** FR29, FR33, FR34
+
 **Acceptance Criteria:**
 
 **Given** a developer has cloned the repository
@@ -505,6 +525,8 @@ So that I can start the app, understand the project, and begin iterating quickly
 As a developer,
 I want automated tests around the main application logic and API behavior,
 So that I can validate changes confidently and maintain quality.
+
+**FRs implemented:** FR30
 
 **Acceptance Criteria:**
 
@@ -538,6 +560,8 @@ As a developer,
 I want browser-level tests for the main todo flows,
 So that I can confirm the full user experience works across the key scenarios.
 
+**FRs implemented:** FR31
+
 **Acceptance Criteria:**
 
 **Given** the core todo application flows are implemented
@@ -569,6 +593,8 @@ So that I can confirm the full user experience works across the key scenarios.
 As a developer or operator,
 I want the product to run through a documented Docker workflow,
 So that the full stack can be started and verified consistently in local environments.
+
+**FRs implemented:** FR32, FR33, FR34
 
 **Acceptance Criteria:**
 
