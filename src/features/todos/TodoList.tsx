@@ -6,16 +6,17 @@ import { EmptyState } from './EmptyState';
 
 /**
  * Error state component - Displayed when fetch fails
+ * Calm, clear communication of the problem
  */
 function ErrorState({ message }: { message: string }) {
   return (
-    <div className="flex flex-col items-center justify-center py-12 px-4">
+    <div className="flex flex-col items-center justify-center py-12 px-4 rounded-lg bg-error-bg border border-error-text/10">
       <div className="text-center max-w-sm">
-        <div className="text-red-600 text-2xl mb-3">⚠</div>
-        <h2 className="text-lg font-medium text-slate-700 mb-2">
+        <div className="text-error-text text-3xl mb-3">⚠</div>
+        <h2 className="text-lg font-semibold text-calm-text mb-2">
           Could not load tasks
         </h2>
-        <p className="text-slate-500 text-sm">{message}</p>
+        <p className="text-calm-text-secondary text-base">{message}</p>
       </div>
     </div>
   );
@@ -23,6 +24,7 @@ function ErrorState({ message }: { message: string }) {
 
 /**
  * TodoList server component - Fetches todos and renders the list
+ * Implements Quiet Canvas design with calm spacing and hierarchy
  * Handles success, empty, and error states
  */
 export async function TodoList() {
@@ -53,9 +55,9 @@ export async function TodoList() {
       return <EmptyState />;
     }
 
-    // Render todo list
+    // Render todo list with Quiet Canvas styling
     return (
-      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
+      <div className="bg-surface rounded-lg border border-subtle shadow-sm overflow-hidden">
         {todos.map((todo) => (
           <TodoItem key={todo.id} todo={todo} />
         ))}

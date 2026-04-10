@@ -5,7 +5,7 @@ interface TodoItemProps {
 }
 
 /**
- * TodoItem component - Displays a single todo item
+ * TodoItem component - Displays a single todo item with Quiet Canvas styling
  * Shows title, completion state, and creation time
  */
 export function TodoItem({ todo }: TodoItemProps) {
@@ -16,30 +16,32 @@ export function TodoItem({ todo }: TodoItemProps) {
   });
 
   return (
-    <div className="flex items-start gap-3 px-4 py-3 border-b border-slate-200 last:border-b-0">
-      {/* Status indicator */}
-      <div className="flex-shrink-0 mt-0.5">
+    <div className="flex items-start gap-4 px-4 md:px-6 py-5 md:py-6 border-b border-subtle last:border-b-0 transition-colors hover:bg-surface-alt">
+      {/* Completion indicator - visual treatment beyond color */}
+      <div className="flex-shrink-0 mt-1">
         {todo.completed ? (
-          <div className="w-5 h-5 bg-sage-100 rounded-full border border-sage-300 flex items-center justify-center">
-            <span className="text-sage-700 text-sm">✓</span>
+          <div className="w-6 h-6 bg-complete-bg rounded-full border-2 border-complete-text flex items-center justify-center flex-shrink-0">
+            <span className="text-complete-text text-sm font-semibold">✓</span>
           </div>
         ) : (
-          <div className="w-5 h-5 bg-white rounded-full border-2 border-slate-300"></div>
+          <div className="w-6 h-6 bg-white rounded-full border-2 border-accent-primary flex-shrink-0"></div>
         )}
       </div>
 
-      {/* Todo content */}
-      <div className="flex-1 min-w-0">
+      {/* Todo content - generous spacing and hierarchy */}
+      <div className="flex-1 min-w-0 py-1">
         <p
-          className={`text-sm ${
+          className={`text-base md:text-lg leading-relaxed transition-all ${
             todo.completed
-              ? 'text-slate-400 line-through'
-              : 'text-slate-900'
+              ? 'text-calm-text-tertiary line-through'
+              : 'text-calm-text'
           }`}
         >
           {todo.title}
         </p>
-        <p className="text-xs text-slate-500 mt-1">{formattedDate}</p>
+        <p className="text-sm text-calm-text-tertiary mt-1.5 md:mt-2">
+          {formattedDate}
+        </p>
       </div>
     </div>
   );

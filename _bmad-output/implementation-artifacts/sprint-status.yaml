@@ -45,8 +45,8 @@ development_status:
   epic-1: in-progress
   1-1-initialize-the-todo-application-foundation: done
   1-2-load-persisted-todos-into-the-workspace: done
-  1-3-build-the-quiet-canvas-workspace: backlog
-  1-4-add-new-todos-through-calm-task-capture: backlog
+  1-3-build-the-quiet-canvas-workspace: done
+  1-4-add-new-todos-through-calm-task-capture: ready-for-dev
   epic-1-retrospective: optional
 
   epic-2: backlog
