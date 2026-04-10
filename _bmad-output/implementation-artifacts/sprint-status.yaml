@@ -44,7 +44,7 @@ story_location: _bmad-output/implementation-artifacts
 development_status:
   epic-1: in-progress
   1-1-initialize-the-todo-application-foundation: done
-  1-2-load-persisted-todos-into-the-workspace: ready-for-dev
+  1-2-load-persisted-todos-into-the-workspace: done
   1-3-build-the-quiet-canvas-workspace: backlog
   1-4-add-new-todos-through-calm-task-capture: backlog
   epic-1-retrospective: optional
