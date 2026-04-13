@@ -224,6 +224,10 @@ So that the product has a stable foundation for implementing the todo experience
 **When** the initial source layout is created
 **Then** the project includes the core directories and baseline files needed for `src/app`, `src/features/todos`, `src/lib`, `prisma`, and `tests/e2e`
 
+**Given** the architecture defines a small shared UI primitive layer
+**When** the initial source layout is created
+**Then** the project includes `src/components/ui` and establishes shared `Button` and `Input` components for product flows that use standard actions or text entry
+
 **Given** local development and future stories depend on environment and tool configuration
 **When** the baseline setup is completed
 **Then** the project includes initial configuration for environment variables, Prisma client generation, linting, testing, and build commands
@@ -318,6 +322,10 @@ So that I can move tasks out of my head with minimal friction.
 **When** they focus the task capture input
 **Then** the input is clearly identifiable, keyboard accessible, and ready for low-ceremony task entry
 
+**Given** the architecture defines shared UI primitives for form entry and standard actions
+**When** the task capture flow is implemented
+**Then** it uses the shared `Input` component for task entry and the shared `Button` component for submit and loading behavior rather than bespoke control implementations
+
 **Given** the user enters a valid short task description
 **When** they submit the task
 **Then** the system sends the create request through the agreed API boundary and persists the new todo successfully
@@ -394,6 +402,10 @@ So that I can keep the workspace current without confusion or clutter.
 **When** the user triggers the delete action for that todo
 **Then** the system sends the delete request through the agreed API and persistence boundary
 
+**Given** the frontend architecture standardizes client-side API orchestration
+**When** the delete interaction is implemented
+**Then** the client-side fetch lifecycle and any post-delete refresh behavior use the shared `useFetch` hook pattern rather than bespoke loading and error state wiring
+
 **Given** the delete action succeeds
 **When** the backend confirms removal
 **Then** the todo is removed from the visible list and the workspace remains visually stable and easy to understand
@@ -427,6 +439,10 @@ So that I stay oriented even when the system cannot complete a request.
 **Given** a task action such as create, complete, or delete is in progress
 **When** the system is waiting for a backend response
 **Then** the interface shows calm, local loading feedback near the affected interaction without destabilizing the overall workspace
+
+**Given** loading, error, and retry handling must remain consistent across task actions
+**When** the frontend fetch pattern is implemented for these interactions
+**Then** the client components use the shared `useFetch` hook contract with `data`, `loading`, `error`, and `refetch` behavior instead of custom per-component fetch lifecycle implementations
 
 **Given** a task action fails unexpectedly
 **When** the backend returns an error or the request cannot complete

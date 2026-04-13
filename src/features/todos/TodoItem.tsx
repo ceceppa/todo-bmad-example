@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from 'react';
 import { Todo } from '@prisma/client';
+import { Button } from '@/components/ui/Button';
 
 interface TodoItemProps {
   todo: Todo;
@@ -67,13 +68,14 @@ export function TodoItem({ todo: initialTodo, onToggleComplete }: TodoItemProps)
   return (
     <div className="flex items-start gap-4 px-4 md:px-6 py-5 md:py-6 border-b border-subtle last:border-b-0 transition-colors hover:bg-surface-alt">
       {/* Completion control - keyboard accessible button */}
-      <button
+      <Button
         onClick={handleToggleComplete}
         onKeyDown={handleKeyDown}
-        disabled={isLoading}
+        isLoading={isLoading}
+        variant="tertiary"
         aria-label={`${todo.completed ? 'Mark incomplete' : 'Mark complete'}: ${todo.title}`}
-        className="flex-shrink-0 mt-1 p-1 rounded hover:bg-surface-alt disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-accent-primary focus:ring-offset-0 transition-all"
         title={todo.completed ? 'Mark incomplete' : 'Mark complete'}
+        className="flex-shrink-0 mt-1 p-1 min-h-auto min-w-auto"
       >
         {/* Completion indicator - visual treatment beyond color with non-color cues */}
         {todo.completed ? (
@@ -83,7 +85,7 @@ export function TodoItem({ todo: initialTodo, onToggleComplete }: TodoItemProps)
         ) : (
           <div className="w-6 h-6 bg-white rounded-full border-2 border-accent-primary flex-shrink-0"></div>
         )}
-      </button>
+      </Button>
 
       {/* Todo content - generous spacing and hierarchy */}
       <div className="flex-1 min-w-0 py-1">
@@ -105,13 +107,14 @@ export function TodoItem({ todo: initialTodo, onToggleComplete }: TodoItemProps)
         {error && (
           <div className="mt-2 p-2 bg-red-50 border border-red-200 rounded text-sm text-red-700">
             <span>{error}</span>
-            <button
+            <Button
               onClick={handleRetry}
-              className="ml-2 font-semibold hover:underline focus:outline-none focus:underline"
+              variant="secondary"
               disabled={isLoading}
+              className="ml-2 px-3 py-1 min-h-auto text-sm"
             >
               Retry
-            </button>
+            </Button>
           </div>
         )}
       </div>

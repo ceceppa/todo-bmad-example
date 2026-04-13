@@ -2,4 +2,3 @@ docs/personal-log.txt
 node_modules
 .next
 .env
-prisma/dev.db

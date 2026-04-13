@@ -17,7 +17,7 @@ export async function TodoList() {
   try {
     // Fetch todos from the API route
     const response = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/api/todos`,
+      `${process.env.NEXT_PUBLIC_API_URL}/api/todos`,
       {
         cache: 'no-store', // Always fetch fresh data
       }
