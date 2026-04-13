@@ -75,3 +75,53 @@ export async function PUT(
     );
   }
 }
+
+/**
+ * DELETE /api/todos/[id] - Delete a todo by ID
+ * Permanently removes the todo from persistence
+ * Returns standardized API response envelope with deleted todo ID
+ */
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await params;
+    const todoId = parseInt(id, 10);
+
+    // Validate ID format
+    if (isNaN(todoId)) {
+      return NextResponse.json(
+        errorResponse('INVALID_ID', 'Todo ID must be a valid number'),
+        { status: 400 }
+      );
+    }
+
+    // Check if todo exists
+    const existingTodo = await todoRepository.findById(todoId);
+    if (!existingTodo) {
+      return NextResponse.json(
+        errorResponse('NOT_FOUND', 'Todo not found'),
+        { status: 404 }
+      );
+    }
+
+    // Delete the todo
+    const deletedTodo = await todoRepository.deleteTodo(todoId);
+
+    return NextResponse.json(
+      successResponse({ success: true, id: deletedTodo.id }),
+      { status: 200 }
+    );
+  } catch (error) {
+    console.error('Error deleting todo:', error);
+    const errorMessage =
+      error instanceof Error ? error.message : 'Failed to delete todo';
+    return NextResponse.json(
+      errorResponse('DELETE_ERROR', 'Failed to delete task', {
+        cause: errorMessage,
+      }),
+      { status: 500 }
+    );
+  }
+}

@@ -7,17 +7,20 @@ import { Button } from '@/components/ui/Button';
 interface TodoItemProps {
   todo: Todo;
   onToggleComplete?: (id: number, completed: boolean) => Promise<void>;
+  onDelete?: (id: number) => Promise<void>;
 }
 
 /**
  * TodoItem component - Displays a single todo item with Quiet Canvas styling
  * Shows title, completion state, and creation time
- * Supports interactive completion toggling with optimistic updates
+ * Supports interactive completion toggling and deletion with optimistic updates
  */
-export function TodoItem({ todo: initialTodo, onToggleComplete }: TodoItemProps) {
+export function TodoItem({ todo: initialTodo, onToggleComplete, onDelete }: TodoItemProps) {
   const [todo, setTodo] = useState(initialTodo);
   const [isLoading, setIsLoading] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const formattedDate = new Date(todo.createdAt).toLocaleDateString('en-US', {
     year: 'numeric',
@@ -64,6 +67,30 @@ export function TodoItem({ todo: initialTodo, onToggleComplete }: TodoItemProps)
       handleToggleComplete();
     }
   }, [handleToggleComplete]);
+
+  const handleDelete = useCallback(async () => {
+    if (isDeleting) return; // Prevent duplicate submissions
+    
+    try {
+      setDeleteError(null);
+      setIsDeleting(true);
+      
+      // Call parent handler if provided
+      if (onDelete) {
+        await onDelete(todo.id);
+      }
+    } catch (err) {
+      setDeleteError(
+        err instanceof Error ? err.message : 'Failed to delete task. Try again?'
+      );
+    } finally {
+      setIsDeleting(false);
+    }
+  }, [todo.id, isDeleting, onDelete]);
+
+  const handleDeleteRetry = useCallback(() => {
+    handleDelete();
+  }, [handleDelete]);
 
   return (
     <div className="flex items-start gap-4 px-4 md:px-6 py-5 md:py-6 border-b border-subtle last:border-b-0 transition-colors hover:bg-surface-alt">
@@ -117,7 +144,35 @@ export function TodoItem({ todo: initialTodo, onToggleComplete }: TodoItemProps)
             </Button>
           </div>
         )}
+
+        {/* Delete error message with retry option */}
+        {deleteError && (
+          <div className="mt-2 p-2 bg-red-50 border border-red-200 rounded text-sm text-red-700">
+            <span>{deleteError}</span>
+            <Button
+              onClick={handleDeleteRetry}
+              variant="secondary"
+              disabled={isDeleting}
+              className="ml-2 px-3 py-1 min-h-auto text-sm"
+            >
+              Retry
+            </Button>
+          </div>
+        )}
       </div>
+
+      {/* Delete control - visually restrained, secondary action */}
+      <Button
+        onClick={handleDelete}
+        isLoading={isDeleting}
+        disabled={deleteError ? false : undefined}
+        variant="secondary"
+        aria-label={`Delete task: ${todo.title}`}
+        title="Delete task"
+        className="flex-shrink-0 mt-1 px-2 py-1 min-h-auto text-xs text-calm-text-secondary hover:text-red-600"
+      >
+        ×
+      </Button>
     </div>
   );
 }

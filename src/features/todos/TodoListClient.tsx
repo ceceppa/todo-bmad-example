@@ -12,7 +12,7 @@ interface TodoListClientProps {
 
 /**
  * TodoListClient - Client component for interactive todo list
- * Manages state updates for completion toggle, loading, and errors
+ * Manages state updates for completion toggle, deletion, loading, and errors
  * Orchestrates optimistic updates and server synchronization
  */
 export function TodoListClient({ todos: initialTodos }: TodoListClientProps) {
@@ -20,8 +20,16 @@ export function TodoListClient({ todos: initialTodos }: TodoListClientProps) {
 
   // Setup fetch hook for updating todo completion state
   const updateTodo = useFetch<ApiResponse<Todo>>({
-    defaultMethod: 'PUT',
-    predefinedHeaders: {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+  });
+
+  // Setup fetch hook for deleting todos
+  const deleteTodo = useFetch<ApiResponse<{ success: boolean; id: number }>>({
+    method: 'DELETE',
+    headers: {
       'Content-Type': 'application/json',
     },
   });
@@ -43,11 +51,25 @@ export function TodoListClient({ todos: initialTodos }: TodoListClientProps) {
     );
   };
 
+  const handleDelete = async (id: number) => {
+    const result = await deleteTodo.refetch({
+      path: `/todos/${id}`,
+    });
+
+    if (!result || !result.data) {
+      throw new Error('Failed to delete todo');
+    }
+
+    // Remove the deleted todo from the list
+    setTodos((prevTodos) => prevTodos.filter((todo) => todo.id !== id));
+  };
+
   return <>{todos.map((todo) => (
     <TodoItem
       key={todo.id}
       todo={todo}
       onToggleComplete={handleToggleComplete}
+      onDelete={handleDelete}
     />
   ))}</>
 }

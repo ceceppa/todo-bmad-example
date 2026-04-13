@@ -1,5 +1,5 @@
 # generated: 2026-04-10
-# last_updated: 2026-04-10
+# last_updated: 2026-04-13
 # project: todo-sdd-bmad
 # project_key: NOKEY
 # tracking_system: file-system
@@ -35,7 +35,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 
 generated: 2026-04-10
-last_updated: 2026-04-10
+last_updated: 2026-04-13
 project: todo-sdd-bmad
 project_key: NOKEY
 tracking_system: file-system
@@ -51,7 +51,7 @@ development_status:
 
   epic-2: in-progress
   2-1-complete-tasks-with-clear-persisted-state: done
-  2-2-delete-tasks-without-losing-orientation: backlog
+  2-2-delete-tasks-without-losing-orientation: ready-for-dev
   2-3-handle-loading-errors-and-retry-for-task-actions: backlog
   2-4-strengthen-accessibility-and-state-communication-for-core-actions: backlog
   epic-2-retrospective: optional

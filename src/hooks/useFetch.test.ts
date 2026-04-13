@@ -136,7 +136,7 @@ describe('useFetch', () => {
 
       const { result } = renderHook(() =>
         useFetch<{ id: string }>({
-          predefinedHeaders: { 'Authorization': 'Bearer token' },
+          headers: { 'Authorization': 'Bearer token' },
         })
       )
 
@@ -302,7 +302,7 @@ describe('useFetch', () => {
       })
     })
 
-    it('uses defaultMethod when method is not specified', async () => {
+    it('uses method when method is not specified', async () => {
       mockFetch().mockResolvedValueOnce({
         ok: true,
         json: async () => ({ id: '1' }),
@@ -310,7 +310,7 @@ describe('useFetch', () => {
 
       const { result } = renderHook(() =>
         useFetch<{ id: string }>({
-          defaultMethod: 'POST',
+          method: 'POST',
         })
       )
 

@@ -226,7 +226,7 @@ So that the product has a stable foundation for implementing the todo experience
 
 **Given** the architecture defines a small shared UI primitive layer
 **When** the initial source layout is created
-**Then** the project includes `src/components/ui` and establishes shared `Button` and `Input` components for product flows that use standard actions or text entry
+**Then** the project includes `src/components/ui`, establishes shared `Button` and `Input` components, and requires product flows to use the Architecture-defined shared `Button` component for standard actions instead of bespoke button implementations
 
 **Given** local development and future stories depend on environment and tool configuration
 **When** the baseline setup is completed

@@ -44,9 +44,9 @@ export const todoRepository = {
   },
 
   /**
-   * Delete todo (reserved for future stories)
+   * Delete todo by ID
    */
-  async delete(id: number) {
+  async deleteTodo(id: number) {
     return prisma.todo.delete({
       where: { id },
     });

@@ -1,12 +1,13 @@
-import { describe, expect } from 'vitest';
+import { describe, expect, beforeAll, afterAll, test } from 'vitest';
 import { todoRepository } from '@/lib/todoRepository';
+import { prisma } from '@/lib/prisma';
 
 /**
- * Unit tests for todoRepository.findAll()
+ * Unit tests for todoRepository
  */
 describe('todoRepository', () => {
   describe('findAll()', () => {
-    test('should return an empty array when no todos exist', async () => {
+    test('should return an array when no todos exist', async () => {
       // Mock prisma to return empty array
       const result = await todoRepository.findAll();
       
@@ -42,6 +43,152 @@ describe('todoRepository', () => {
         expect(todo).toHaveProperty('createdAt');
         expect(todo).toHaveProperty('updatedAt');
       }
+    });
+  });
+
+  describe('deleteTodo()', () => {
+    let testTodoId: number;
+
+    beforeAll(async () => {
+      // Create a test todo to delete
+      const testTodo = await prisma.todo.create({
+        data: {
+          title: 'Test todo for deletion',
+          completed: false,
+        },
+      });
+      testTodoId = testTodo.id;
+    });
+
+    afterAll(async () => {
+      // Clean up - attempt to delete if it still exists
+      try {
+        await prisma.todo.deleteMany({
+          where: { id: testTodoId },
+        });
+      } catch {
+        // May already be deleted
+      }
+    });
+
+    test('should delete a todo by ID', async () => {
+      const newTodo = await prisma.todo.create({
+        data: {
+          title: 'Todo to delete',
+          completed: false,
+        },
+      });
+
+      const deleted = await todoRepository.deleteTodo(newTodo.id);
+      expect(deleted.id).toBe(newTodo.id);
+
+      // Verify it's gone
+      const found = await todoRepository.findById(newTodo.id);
+      expect(found).toBeNull();
+    });
+
+    test('should return the deleted todo object', async () => {
+      const newTodo = await prisma.todo.create({
+        data: {
+          title: 'Todo with data',
+          completed: true,
+        },
+      });
+
+      const deleted = await todoRepository.deleteTodo(newTodo.id);
+      
+      expect(deleted).toBeDefined();
+      expect(deleted.id).toBe(newTodo.id);
+      expect(deleted.title).toBe('Todo with data');
+      expect(deleted.completed).toBe(true);
+    });
+
+    test('should throw error for non-existent todo', async () => {
+      const nonExistentId = 999999;
+      
+      await expect(
+        todoRepository.deleteTodo(nonExistentId)
+      ).rejects.toThrow();
+    });
+
+    test('should properly remove todo from findAll results', async () => {
+      const newTodo = await prisma.todo.create({
+        data: {
+          title: 'Todo to verify removal',
+          completed: false,
+        },
+      });
+
+      // Get list before deletion
+      const beforeDelete = await todoRepository.findAll();
+      const beforeCount = beforeDelete.length;
+
+      // Delete the todo
+      await todoRepository.deleteTodo(newTodo.id);
+
+      // Get list after deletion
+      const afterDelete = await todoRepository.findAll();
+      const afterCount = afterDelete.length;
+
+      expect(afterCount).toBe(beforeCount - 1);
+      expect(afterDelete.find((t) => t.id === newTodo.id)).toBeUndefined();
+    });
+
+    test('should not affect other todos when deleting one', async () => {
+      const todo1 = await prisma.todo.create({
+        data: {
+          title: 'Todo to keep',
+          completed: false,
+        },
+      });
+
+      const todo2 = await prisma.todo.create({
+        data: {
+          title: 'Todo to delete',
+          completed: false,
+        },
+      });
+
+      await todoRepository.deleteTodo(todo2.id);
+
+      const remaining = await todoRepository.findById(todo1.id);
+      expect(remaining).toBeDefined();
+      expect(remaining?.id).toBe(todo1.id);
+
+      // Clean up
+      await prisma.todo.delete({ where: { id: todo1.id } });
+    });
+
+    test('should handle deletion of completed todos', async () => {
+      const completedTodo = await prisma.todo.create({
+        data: {
+          title: 'Completed todo to delete',
+          completed: true,
+        },
+      });
+
+      const deleted = await todoRepository.deleteTodo(completedTodo.id);
+
+      expect(deleted.completed).toBe(true);
+      expect(deleted.id).toBe(completedTodo.id);
+
+      // Verify it's gone
+      const found = await todoRepository.findById(completedTodo.id);
+      expect(found).toBeNull();
+    });
+
+    test('should handle numeric ID parameter correctly', async () => {
+      const newTodo = await prisma.todo.create({
+        data: {
+          title: 'Todo for ID test',
+          completed: false,
+        },
+      });
+
+      // deleteTodo should accept numeric ID
+      const deleted = await todoRepository.deleteTodo(newTodo.id);
+      expect(typeof deleted.id).toBe('number');
+      expect(deleted.id).toBe(newTodo.id);
     });
   });
 });

@@ -21,8 +21,8 @@ interface UseFetchResult<T> extends UseFetchState<T> {
 }
 
 interface UseFetchConfig {
-  defaultMethod?: HttpMethod;
-  predefinedHeaders?: Record<string, string>;
+  method?: HttpMethod;
+  headers?: Record<string, string>;
   immediate?: boolean;
   initialArgs?: RequestArgs;
 }
@@ -36,13 +36,13 @@ export function useFetch<T>(
   config: UseFetchConfig = {}
 ): UseFetchResult<T> {
   const {
-    defaultMethod = 'GET',
-    predefinedHeaders = {},
+    method = 'GET',
+    headers = {},
     immediate = false,
     initialArgs,
   } = config;
 
-  const mergedHeaders = { ...DEFAULT_HEADERS, ...predefinedHeaders };
+  const mergedHeaders = { ...DEFAULT_HEADERS, ...headers };
 
   const [state, setState] = useState<FetchState>(immediate ? 'loading' : 'idle');
   const [data, setData] = useState<T | null>(null);
@@ -53,7 +53,7 @@ export function useFetch<T>(
       ...initialArgs,
       ...args,
       path: args?.path ?? initialArgs?.path ?? '/',
-      method: args?.method ?? initialArgs?.method ?? defaultMethod,
+      method: args?.method ?? initialArgs?.method ?? method,
       headers: {
         ...mergedHeaders,
         ...(initialArgs?.headers || {}),
