@@ -17,7 +17,7 @@ interface UseFetchState<T> {
 }
 
 interface UseFetchResult<T> extends UseFetchState<T> {
-  refetch: (args?: Partial<RequestArgs>) => Promise<void>;
+  refetch: (args?: Partial<RequestArgs>) => Promise<T | null>;
 }
 
 interface UseFetchConfig {
@@ -66,7 +66,7 @@ export function useFetch<T>(
     setError(null);
 
     try {
-      const url = `${process.env.API_URL}${requestArgs.path}`;
+      const url = `${process.env.NEXT_PUBLIC_API_URL}/api/${requestArgs.path}`;
       const fetchOptions: RequestInit = {
         method: requestArgs.method,
         headers: requestArgs.headers,
@@ -84,11 +84,13 @@ export function useFetch<T>(
       const result: T = await response.json();
       setData(result);
       setState('success');
+      return result;
     } catch (err) {
       const errorObj = err instanceof Error ? err : new Error('Unknown error');
       setError(errorObj);
       setData(null);
       setState('error');
+      return null;
     }
   };
 

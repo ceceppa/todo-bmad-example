@@ -53,10 +53,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       {isLoading ? (
         <>
           <span
-            className="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent"
+            className="h-6 w-6 animate-spin rounded-full border-2 border-current border-r-transparent"
             aria-hidden="true"
           />
-          <span>{loadingLabel ?? children}</span>
         </>
       ) : (
         children

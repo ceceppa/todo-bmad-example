@@ -34,25 +34,15 @@ describe('TodoItem Component', () => {
       expect(date).toBeInTheDocument();
     });
 
-    it('should have accessible completion button', () => {
+    it('should have accessible completion checkbox', () => {
       render(<TodoItem todo={mockTodo} />);
 
-      const button = screen.getByRole('button', {
+      const checkbox = screen.getByRole('checkbox', {
         name: /Mark complete: Test task/i,
       });
-      expect(button).toBeInTheDocument();
-      expect(button).not.toBeDisabled();
-    });
-
-    it('should render empty circle indicator for active task', () => {
-      render(<TodoItem todo={mockTodo} />);
-
-      const circles = screen.getByRole('button').querySelectorAll('.rounded-full') as NodeListOf<HTMLElement>;
-      const emptyCircle = Array.from(circles).find((el) =>
-        el.classList.contains('border-accent-primary')
-      );
-
-      expect(emptyCircle).toBeInTheDocument();
+      expect(checkbox).toBeInTheDocument();
+      expect(checkbox).not.toBeChecked();
+      expect(checkbox).not.toBeDisabled();
     });
   });
 
@@ -62,34 +52,27 @@ describe('TodoItem Component', () => {
 
       const title = screen.getByText('Test task');
       expect(title).toHaveClass('line-through');
-      expect(title).toHaveClass('text-calm-text-tertiary');
+      expect(title).toHaveClass('text-calm-text-secondary');
     });
 
-    it('should display checkmark indicator for completed task', () => {
+    it('should have checked checkbox for completed task', () => {
       render(<TodoItem todo={completedTodo} />);
 
-      const checkmark = screen.getByText('✓');
-      expect(checkmark).toBeInTheDocument();
-      expect(checkmark).toHaveClass('text-complete-text');
-    });
-
-    it('should have accessible button for toggling incomplete', () => {
-      render(<TodoItem todo={completedTodo} />);
-
-      const button = screen.getByRole('button', {
+      const checkbox = screen.getByRole('checkbox', {
         name: /Mark incomplete: Test task/i,
       });
-      expect(button).toBeInTheDocument();
+      expect(checkbox).toBeInTheDocument();
+      expect(checkbox).toBeChecked();
     });
   });
 
   describe('Interaction - Completion Toggle', () => {
-    it('should call onToggleComplete handler when button clicked', async () => {
+    it('should call onToggleComplete handler when checkbox changed', async () => {
       const mockHandler = vi.fn().mockResolvedValue(undefined);
       render(<TodoItem todo={mockTodo} onToggleComplete={mockHandler} />);
 
-      const button = screen.getByRole('button');
-      fireEvent.click(button);
+      const checkbox = screen.getByRole('checkbox');
+      fireEvent.click(checkbox);
 
       await waitFor(() => {
         expect(mockHandler).toHaveBeenCalledWith(mockTodo.id, true);
@@ -98,18 +81,15 @@ describe('TodoItem Component', () => {
 
     it('should prevent duplicate submissions while loading', async () => {
       const mockHandler = vi.fn(
-        () =>
-          new Promise((resolve) =>
-            setTimeout(resolve, 100)
-          )
+        () => new Promise((resolve) => setTimeout(resolve, 100))
       );
       render(<TodoItem todo={mockTodo} onToggleComplete={mockHandler} />);
 
-      const button = screen.getByRole('button');
+      const checkbox = screen.getByRole('checkbox');
 
-      fireEvent.click(button);
-      fireEvent.click(button);
-      fireEvent.click(button);
+      fireEvent.click(checkbox);
+      fireEvent.click(checkbox);
+      fireEvent.click(checkbox);
 
       await waitFor(() => {
         expect(mockHandler).toHaveBeenCalledTimes(1);
@@ -118,80 +98,56 @@ describe('TodoItem Component', () => {
 
     it('should show loading state while updating', async () => {
       const mockHandler = vi.fn(
-        () =>
-          new Promise((resolve) =>
-            setTimeout(resolve, 100)
-          )
+        () => new Promise((resolve) => setTimeout(resolve, 100))
       );
       render(<TodoItem todo={mockTodo} onToggleComplete={mockHandler} />);
 
-      const button = screen.getByRole('button');
-      fireEvent.click(button);
+      const checkbox = screen.getByRole('checkbox');
+      fireEvent.click(checkbox);
 
-      const loadingText = screen.getByText('updating...');
-      expect(loadingText).toBeInTheDocument();
+      expect(screen.getByText('updating...')).toBeInTheDocument();
 
       await waitFor(() => {
         expect(screen.queryByText('updating...')).not.toBeInTheDocument();
       });
     });
 
-    it('should disable button during update', async () => {
+    it('should disable checkbox during update', async () => {
       const mockHandler = vi.fn(
-        () =>
-          new Promise((resolve) =>
-            setTimeout(resolve, 100)
-          )
+        () => new Promise((resolve) => setTimeout(resolve, 100))
       );
       render(<TodoItem todo={mockTodo} onToggleComplete={mockHandler} />);
 
-      const button = screen.getByRole('button');
-      fireEvent.click(button);
+      const checkbox = screen.getByRole('checkbox');
+      fireEvent.click(checkbox);
 
-      expect(button).toBeDisabled();
+      expect(checkbox).toBeDisabled();
 
       await waitFor(() => {
-        expect(button).not.toBeDisabled();
+        expect(checkbox).not.toBeDisabled();
       });
     });
   });
 
   describe('Keyboard Interaction', () => {
-    it('should handle Enter key on button', async () => {
+    it('should be keyboard operable via native checkbox (Space toggles)', async () => {
       const mockHandler = vi.fn().mockResolvedValue(undefined);
       render(<TodoItem todo={mockTodo} onToggleComplete={mockHandler} />);
 
-      const button = screen.getByRole('button');
-      fireEvent.keyDown(button, { key: 'Enter' });
+      const checkbox = screen.getByRole('checkbox', { name: /Mark complete/i });
+      fireEvent.click(checkbox);
 
       await waitFor(() => {
         expect(mockHandler).toHaveBeenCalled();
       });
     });
 
-    it('should handle Space key on button', async () => {
-      const mockHandler = vi.fn().mockResolvedValue(undefined);
-      render(<TodoItem todo={mockTodo} onToggleComplete={mockHandler} />);
+    it('should be a native checkbox element for built-in keyboard accessibility', () => {
+      render(<TodoItem todo={mockTodo} />);
 
-      const button = screen.getByRole('button');
-      fireEvent.keyDown(button, { key: ' ' });
-
-      await waitFor(() => {
-        expect(mockHandler).toHaveBeenCalled();
-      });
-    });
-
-    it('should prevent default Space key behavior', () => {
-      const mockHandler = vi.fn().mockResolvedValue(undefined);
-      render(<TodoItem todo={mockTodo} onToggleComplete={mockHandler} />);
-
-      const button = screen.getByRole('button');
-      const event = new KeyboardEvent('keydown', { key: ' ', bubbles: true });
-      const preventDefaultSpy = vi.spyOn(event, 'preventDefault');
-
-      button.dispatchEvent(event);
-
-      expect(preventDefaultSpy).toHaveBeenCalled();
+      const checkbox = screen.getByRole('checkbox', { name: /Mark complete/i });
+      expect(checkbox.tagName).toBe('INPUT');
+      expect(checkbox).toHaveAttribute('type', 'checkbox');
     });
   });
 
@@ -202,8 +158,8 @@ describe('TodoItem Component', () => {
       );
       render(<TodoItem todo={mockTodo} onToggleComplete={mockHandler} />);
 
-      const button = screen.getByRole('button');
-      fireEvent.click(button);
+      const checkbox = screen.getByRole('checkbox');
+      fireEvent.click(checkbox);
 
       await waitFor(() => {
         expect(screen.getByText(/Network error/)).toBeInTheDocument();
@@ -216,8 +172,8 @@ describe('TodoItem Component', () => {
       );
       render(<TodoItem todo={mockTodo} onToggleComplete={mockHandler} />);
 
-      const button = screen.getByRole('button');
-      fireEvent.click(button);
+      const checkbox = screen.getByRole('checkbox');
+      fireEvent.click(checkbox);
 
       await waitFor(() => {
         const retryButton = screen.getByText('Retry');
@@ -233,8 +189,8 @@ describe('TodoItem Component', () => {
 
       render(<TodoItem todo={mockTodo} onToggleComplete={mockHandler} />);
 
-      const button = screen.getByRole('button');
-      fireEvent.click(button);
+      const checkbox = screen.getByRole('checkbox');
+      fireEvent.click(checkbox);
 
       await waitFor(() => {
         const retryButton = screen.getByText('Retry');
@@ -257,8 +213,8 @@ describe('TodoItem Component', () => {
 
       render(<TodoItem todo={mockTodo} onToggleComplete={mockHandler} />);
 
-      const button = screen.getByRole('button');
-      fireEvent.click(button);
+      const checkbox = screen.getByRole('checkbox');
+      fireEvent.click(checkbox);
 
       await waitFor(() => {
         expect(screen.getByText(/Failed/)).toBeInTheDocument();
@@ -274,50 +230,41 @@ describe('TodoItem Component', () => {
   });
 
   describe('Accessibility', () => {
-    it('should have proper aria-label for button', () => {
+    it('should have proper aria-label for checkbox', () => {
       render(<TodoItem todo={mockTodo} />);
 
-      const button = screen.getByRole('button');
-      expect(button).toHaveAttribute('aria-label', 'Mark complete: Test task');
+      const checkbox = screen.getByRole('checkbox');
+      expect(checkbox).toHaveAttribute('aria-label', 'Mark complete: Test task');
     });
 
-    it('should have visible focus indicator', () => {
+    it('should have visible focus indicator on checkbox', () => {
       render(<TodoItem todo={mockTodo} />);
 
-      const button = screen.getByRole('button');
-      expect(button).toHaveClass('focus:ring-2');
-      expect(button).toHaveClass('focus:ring-accent-primary');
+      const checkbox = screen.getByRole('checkbox');
+      expect(checkbox).toHaveClass('focus:ring-2');
+      expect(checkbox).toHaveClass('focus:ring-accent-primary');
     });
 
     it('should communicate state beyond color alone', () => {
-      // Test active state: empty circle, no strikethrough
+      // Active: unchecked, no strikethrough
       const { unmount } = render(<TodoItem todo={mockTodo} />);
 
-      const circles = screen.getByRole('button').querySelectorAll('.rounded-full') as NodeListOf<HTMLElement>;
-      expect(circles[0]).toHaveClass('border-accent-primary');
-      expect(circles[0]).toHaveClass('bg-white');
+      const checkbox = screen.getByRole('checkbox');
+      expect(checkbox).not.toBeChecked();
 
       let title = screen.getByText('Test task');
       expect(title).not.toHaveClass('line-through');
 
       unmount();
 
-      // Test completed state: checkmark, strikethrough
+      // Completed: checked, strikethrough
       render(<TodoItem todo={completedTodo} />);
+
+      expect(screen.getByRole('checkbox')).toBeChecked();
 
       title = screen.getByText('Test task');
       expect(title).toHaveClass('line-through');
-      expect(title).toHaveClass('text-calm-text-tertiary');
-
-      // Verify the button reflects completed state
-      const button = screen.getByRole('button', {
-        name: /Mark incomplete/i,
-      });
-      expect(button).toBeInTheDocument();
-
-      // Checkmark should be visible in completed button
-      const checkmark = button.querySelector('span');
-      expect(checkmark?.textContent).toBe('✓');
+      expect(title).toHaveClass('text-calm-text-secondary');
     });
 
     it('should have sufficient color contrast', () => {

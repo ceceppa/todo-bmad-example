@@ -92,13 +92,13 @@ export function TodoItem({ todo: initialTodo, onToggleComplete }: TodoItemProps)
         <p
           className={`text-base md:text-lg leading-relaxed transition-all ${
             todo.completed
-              ? 'text-calm-text-tertiary line-through'
+              ? 'text-calm-text-secondary line-through'
               : 'text-calm-text'
           }`}
         >
           {todo.title}
         </p>
-        <p className="text-sm text-calm-text-tertiary mt-1.5 md:mt-2">
+        <p className="text-sm text-calm-text-secondary mt-1.5 md:mt-2">
           {formattedDate}
           {isLoading && <span className="ml-2">updating...</span>}
         </p>
