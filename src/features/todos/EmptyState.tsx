@@ -1,8 +1,18 @@
+"use client";
+
+import { Button } from '@/components/ui/Button';
+
 /**
  * EmptyState component - Displayed when no todos exist
  * Provides an inviting, calm message to guide users naturally toward task creation
  */
 export function EmptyState() {
+  const handleFocusTaskInput = () => {
+    const taskInput = document.getElementById('task-input');
+    taskInput?.focus();
+    taskInput?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
   return (
     <div className="flex flex-col items-center justify-center py-16 md:py-24 px-4">
       <div className="text-center max-w-sm">
@@ -30,6 +40,11 @@ export function EmptyState() {
         <p className="text-calm-text-secondary text-base md:text-lg leading-relaxed">
           Add your first task to get started. Your tasks will appear here and persist across sessions.
         </p>
+        <div className="mt-6 flex justify-center">
+          <Button type="button" variant="secondary" onClick={handleFocusTaskInput}>
+            Add your first task
+          </Button>
+        </div>
       </div>
     </div>
   );

@@ -68,13 +68,33 @@ const config: Config = {
         'lg': '0.5rem',
       },
       backgroundColor: {
-        'page': '#faf8f5',      // Warm off-white background
-        'surface': '#ffffff',   // Cards and elevated surfaces
-        'surface-alt': '#f5f3f0', // Secondary surfaces
+        'page': '#faf8f5',         // Warm off-white background
+        'surface': '#ffffff',      // Cards and elevated surfaces
+        'surface-alt': '#f5f3f0',  // Secondary surfaces
+        'canvas-bg': '#faf8f5',
+        'canvas-bg-alt': '#f5f3f0',
+        'accent-primary': '#5b7a8b',
+        'accent-primary-light': '#7b94a3',
+        'accent-primary-hover': '#4a6877',
+        'error-bg': '#fce8e8',
+        'complete-bg': '#d4e8df',
+      },
+      textColor: {
+        'calm-text': '#1a1714',
+        'calm-text-secondary': '#565350',
+        'calm-text-tertiary': '#8b8580',
+        'error-text': '#a86666',
+        'complete-text': '#417a5e',
       },
       borderColor: {
-        'subtle': '#ede9e4',     // Subtle borders
-        'calm': '#d4d0ca',       // Calm borders
+        'subtle': '#ede9e4',
+        'calm': '#d4d0ca',
+        'accent-primary': '#5b7a8b',
+        'error-text': '#a86666',
+      },
+      ringColor: {
+        'accent-primary': '#5b7a8b',
+        'error-text': '#a86666',
       },
       boxShadow: {
         // Restrained subtle shadows

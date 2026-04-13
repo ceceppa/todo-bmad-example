@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useRef } from 'react';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 
 interface TaskCaptureInputProps {
   onTaskCreated?: () => void;
@@ -89,46 +91,37 @@ export function TaskCaptureInput({ onTaskCreated }: TaskCaptureInputProps) {
     }
   };
 
-  /**
-   * Handle Enter key submission
-   */
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' && !isLoading) {
-      handleSubmit(e as unknown as React.FormEvent);
-    }
-  };
-
   return (
     <div className="w-full">
       <form onSubmit={handleSubmit} className="flex flex-col gap-2">
-        <div className="flex gap-3">
-          <input
+        <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-start">
+          <Input
             ref={inputRef}
+            id="task-input"
             type="text"
+            label="Task"
             value={title}
             onChange={handleChange}
-            onKeyDown={handleKeyDown}
             placeholder="Add a new task..."
             disabled={isLoading}
-            className="flex-1 px-4 py-3 rounded-lg bg-canvas-bg border border-subtle text-calm-text placeholder-calm-text-secondary focus:outline-none focus:ring-2 focus:ring-accent-primary disabled:opacity-60 transition-opacity"
             maxLength={200}
+            errorMessage={error}
+            className="min-w-0"
           />
-          <button
-            type="submit"
-            disabled={isLoading || !title.trim()}
-            className="px-6 py-3 rounded-lg bg-accent-primary text-white hover:bg-accent-primary-hover disabled:opacity-60 disabled:cursor-not-allowed transition-colors font-medium"
-          >
-            {isLoading ? 'Adding...' : 'Add'}
-          </button>
+          <div className="md:pt-7">
+            <Button
+              type="submit"
+              isLoading={isLoading}
+              disabled={!title.trim()}
+              loadingLabel="Adding..."
+              className="w-full md:w-auto"
+            >
+              Add
+            </Button>
+          </div>
         </div>
 
-        {error && (
-          <div className="px-4 py-2 rounded-lg bg-error-bg text-error-text text-sm">
-            {error}
-          </div>
-        )}
-
-        <div className="px-4 text-xs text-calm-text-secondary">
+        <div className="px-1 text-xs text-calm-text-secondary">
           {title.length}/200
         </div>
       </form>
