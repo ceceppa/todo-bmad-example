@@ -17,8 +17,10 @@ interface UseFetchState<T> {
   error: Error | null;
 }
 
+type RefetchResult<T> = Pick<UseFetchState<T>, 'data' | 'error'>
+
 interface UseFetchResult<T> extends UseFetchState<T> {
-  refetch: (args?: Partial<RequestArgs>) => Promise<T | null>;
+  refetch: (args?: Partial<RequestArgs>) => Promise<RefetchResult<T>>;
 }
 
 interface UseFetchConfig {
@@ -85,13 +87,15 @@ export function useFetch<T>(
       const result: T = await response.json();
       setData(result);
       setState('success');
-      return result;
+
+      return { data: result, error: null };
     } catch (err) {
       const errorObj = err instanceof Error ? err : new Error('Unknown error');
       setError(errorObj);
       setData(null);
       setState('error');
-      return null;
+
+      return { data: null, error: errorObj };
     }
   };
 

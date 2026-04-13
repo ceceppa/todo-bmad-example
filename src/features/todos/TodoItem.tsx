@@ -3,11 +3,13 @@
 import { useState, useCallback } from 'react';
 import { Todo } from '@prisma/client';
 import { Button } from '@/components/ui/Button';
+import { useFetch } from '@/hooks/useFetch';
+import { ApiResponse } from '@/lib/apiResponse';
 
 interface TodoItemProps {
   todo: Todo;
-  onToggleComplete?: (id: number, completed: boolean) => Promise<void>;
   onDelete?: (id: number) => Promise<void>;
+  onMutationSuccess?: () => Promise<void> | void;
 }
 
 /**
@@ -15,12 +17,30 @@ interface TodoItemProps {
  * Shows title, completion state, and creation time
  * Supports interactive completion toggling and deletion with optimistic updates
  */
-export function TodoItem({ todo: initialTodo, onToggleComplete, onDelete }: TodoItemProps) {
+export function TodoItem({
+  todo: initialTodo,
+  onMutationSuccess,
+}: TodoItemProps) {
   const [todo, setTodo] = useState(initialTodo);
   const [isLoading, setIsLoading] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isDeleted, setIsDeleted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const updateTodo = useFetch<ApiResponse<Todo>>({
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+  });
+
+  const deleteTodo = useFetch<ApiResponse<{ success: boolean; id: number }>>({
+    method: 'DELETE',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+  });
 
   const formattedDate = new Date(todo.createdAt).toLocaleDateString('en-US', {
     year: 'numeric',
@@ -30,21 +50,34 @@ export function TodoItem({ todo: initialTodo, onToggleComplete, onDelete }: Todo
 
   const handleToggleComplete = useCallback(async () => {
     if (isLoading) return; // Prevent duplicate submissions
-    
+
     const previousTodo = todo;
     const newCompletedState = !todo.completed;
-    
+
     try {
       setError(null);
       setIsLoading(true);
-      
+
       // Optimistic update
       setTodo({ ...todo, completed: newCompletedState });
-      
+
       // Call parent handler if provided
-      if (onToggleComplete) {
-        await onToggleComplete(todo.id, newCompletedState);
+      const result = await updateTodo.refetch({
+        path: `/todos/${todo.id}`,
+        body: { completed: newCompletedState },
+      });
+
+      if (result.error) {
+        throw result.error;
       }
+
+      if (!result.data || 'error' in result.data) {
+        throw new Error(result.data?.error?.message || 'Failed to update task');
+      }
+
+      setTodo(result.data.data);
+
+      await onMutationSuccess?.();
     } catch (err) {
       // Revert optimistic update on error
       setTodo(previousTodo);
@@ -54,31 +87,33 @@ export function TodoItem({ todo: initialTodo, onToggleComplete, onDelete }: Todo
     } finally {
       setIsLoading(false);
     }
-  }, [todo, isLoading, onToggleComplete]);
+  }, [todo, isLoading, onMutationSuccess, updateTodo]);
 
   const handleRetry = useCallback(() => {
     handleToggleComplete();
   }, [handleToggleComplete]);
 
-  const handleKeyDown = useCallback((e: React.KeyboardEvent<HTMLButtonElement>) => {
-    // Handle keyboard activation (Space and Enter)
-    if (e.key === ' ' || e.key === 'Enter') {
-      e.preventDefault();
-      handleToggleComplete();
-    }
-  }, [handleToggleComplete]);
-
   const handleDelete = useCallback(async () => {
     if (isDeleting) return; // Prevent duplicate submissions
-    
+
     try {
       setDeleteError(null);
       setIsDeleting(true);
-      
-      // Call parent handler if provided
-      if (onDelete) {
-        await onDelete(todo.id);
+
+      const result = await deleteTodo.refetch({
+        path: `/todos/${todo.id}`,
+      });
+
+      if (result.error) {
+        throw result.error;
       }
+
+      if (!result.data || 'error' in result.data) {
+        throw new Error(result.data?.error?.message || 'Failed to delete task');
+      }
+
+      setIsDeleted(true);
+      await onMutationSuccess?.();
     } catch (err) {
       setDeleteError(
         err instanceof Error ? err.message : 'Failed to delete task. Try again?'
@@ -86,18 +121,21 @@ export function TodoItem({ todo: initialTodo, onToggleComplete, onDelete }: Todo
     } finally {
       setIsDeleting(false);
     }
-  }, [todo.id, isDeleting, onDelete]);
+  }, [todo.id, isDeleting, onMutationSuccess, deleteTodo]);
 
   const handleDeleteRetry = useCallback(() => {
     handleDelete();
   }, [handleDelete]);
+
+  if (isDeleted) {
+    return null;
+  }
 
   return (
     <div className="flex items-start gap-4 px-4 md:px-6 py-5 md:py-6 border-b border-subtle last:border-b-0 transition-colors hover:bg-surface-alt">
       {/* Completion control - keyboard accessible button */}
       <Button
         onClick={handleToggleComplete}
-        onKeyDown={handleKeyDown}
         isLoading={isLoading}
         variant="tertiary"
         aria-label={`${todo.completed ? 'Mark incomplete' : 'Mark complete'}: ${todo.title}`}
@@ -117,11 +155,10 @@ export function TodoItem({ todo: initialTodo, onToggleComplete, onDelete }: Todo
       {/* Todo content - generous spacing and hierarchy */}
       <div className="flex-1 min-w-0 py-1">
         <p
-          className={`text-base md:text-lg leading-relaxed transition-all ${
-            todo.completed
+          className={`text-base md:text-lg leading-relaxed transition-all ${todo.completed
               ? 'text-calm-text-secondary line-through'
               : 'text-calm-text'
-          }`}
+            }`}
         >
           {todo.title}
         </p>
@@ -129,7 +166,7 @@ export function TodoItem({ todo: initialTodo, onToggleComplete, onDelete }: Todo
           {formattedDate}
           {isLoading && <span className="ml-2">updating...</span>}
         </p>
-        
+
         {/* Error message with retry option */}
         {error && (
           <div className="mt-2 p-2 bg-red-50 border border-red-200 rounded text-sm text-red-700">

@@ -79,7 +79,7 @@ export function TodoList({ onRefreshNeeded }: TodoListProps) {
 
   return (
     <div className="bg-surface rounded-lg border border-subtle shadow-sm overflow-hidden">
-      <TodoListClient todos={todos} onRefreshNeeded={onRefreshNeeded} />
+      <TodoListClient todos={todos} onMutationSuccess={fetchTodos} />
     </div>
   );
 }
