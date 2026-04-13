@@ -13,6 +13,7 @@ interface RequestArgs {
 interface UseFetchState<T> {
   data: T | null;
   loading: boolean;
+  refetching: boolean;
   error: Error | null;
 }
 
@@ -100,12 +101,13 @@ export function useFetch<T>(
     }
   }, []);
 
-  const loading = state === 'loading' || state === 'refetching';
+  const loading = state === 'loading';
   const hasError = state === 'error';
 
   return {
     data,
     loading,
+    refetching: state === 'refetching',
     error: hasError ? error : null,
     refetch,
   };

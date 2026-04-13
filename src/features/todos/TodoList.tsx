@@ -1,47 +1,76 @@
-'use server';
+'use client';
 
 import { Todo } from '@prisma/client';
+import { useState, useEffect } from 'react';
 import { TodoListClient } from './TodoListClient';
 import { EmptyState } from './EmptyState';
 import { TodoListErrorState } from './TodoListErrorState';
+import { ApiResponse } from '@/lib/apiResponse';
+
+interface TodoListProps {
+  onRefreshNeeded?: (refresh: () => Promise<void>) => void;
+}
 
 /**
- * TodoList server component - Fetches todos and renders the list
+ * TodoList client component - Fetches todo and renders the list
  * Implements Quiet Canvas design with calm spacing and hierarchy
  * Handles success, empty, and error states
  */
-export async function TodoList() {
-  let todos: Todo[] = [];
-  let errorMessage: string | null = null;
+export function TodoList({ onRefreshNeeded }: TodoListProps) {
+  const [todos, setTodos] = useState<Todo[]>([]);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
-  try {
-    // Fetch todos from the API route
-    const response = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/api/todos`,
-      {
-        cache: 'no-store', // Always fetch fresh data
-      }
-    );
+  const fetchTodos = async () => {
+    setIsLoading(true);
+    try {
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/todos`,
+        {
+          cache: 'no-store',
+        }
+      );
 
-    if (!response.ok) {
-      errorMessage = 'Failed to fetch your tasks. Please try again.';
-    } else {
-      const result = await response.json();
-
-      // Check for error response envelope
-      if (result.error) {
-        errorMessage = result.error.message || 'An error occurred.';
+      if (!response.ok) {
+        setErrorMessage('Failed to fetch your tasks. Please try again.');
+        setTodos([]);
       } else {
-        todos = result.data || [];
+        const result: ApiResponse<Todo[]> = await response.json();
+
+        if (result.error) {
+          setErrorMessage(result.error.message || 'An error occurred.');
+          setTodos([]);
+        } else {
+          setTodos(result.data || []);
+          setErrorMessage(null);
+        }
       }
+    } catch (error) {
+      console.error('Error in TodoList component:', error);
+      setErrorMessage(
+        'An unexpected error occurred. Please refresh the page.'
+      );
+      setTodos([]);
+    } finally {
+      setIsLoading(false);
     }
-  } catch (error) {
-    console.error('Error in TodoList component:', error);
-    errorMessage = 'An unexpected error occurred. Please refresh the page.';
-  }
+  };
+
+  useEffect(() => {
+    fetchTodos();
+    onRefreshNeeded?.(fetchTodos);
+  }, [onRefreshNeeded]);
 
   if (errorMessage) {
     return <TodoListErrorState message={errorMessage} />;
+  }
+
+  if (isLoading) {
+    return (
+      <div className="text-center py-12 text-calm-text-tertiary">
+        Loading tasks...
+      </div>
+    );
   }
 
   if (todos.length === 0) {
@@ -50,7 +79,7 @@ export async function TodoList() {
 
   return (
     <div className="bg-surface rounded-lg border border-subtle shadow-sm overflow-hidden">
-      <TodoListClient todos={todos} />
+      <TodoListClient todos={todos} onRefreshNeeded={onRefreshNeeded} />
     </div>
   );
 }

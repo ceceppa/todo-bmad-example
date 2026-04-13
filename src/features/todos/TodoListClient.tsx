@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { Todo } from '@prisma/client';
 import { useFetch } from '@/hooks/useFetch';
 import { ApiResponse } from '@/lib/apiResponse';
@@ -8,6 +8,7 @@ import { TodoItem } from './TodoItem';
 
 interface TodoListClientProps {
   todos: Todo[];
+  onRefreshNeeded?: (refresh: () => Promise<void>) => void;
 }
 
 /**
@@ -15,8 +16,13 @@ interface TodoListClientProps {
  * Manages state updates for completion toggle, deletion, loading, and errors
  * Orchestrates optimistic updates and server synchronization
  */
-export function TodoListClient({ todos: initialTodos }: TodoListClientProps) {
+export function TodoListClient({ todos: initialTodos, onRefreshNeeded }: TodoListClientProps) {
   const [todos, setTodos] = useState<Todo[]>(initialTodos);
+
+  // Setup fetch hook for fetching all todos
+  const fetchTodos = useFetch<ApiResponse<Todo[]>>({
+    method: 'GET',
+  });
 
   // Setup fetch hook for updating todo completion state
   const updateTodo = useFetch<ApiResponse<Todo>>({
@@ -33,6 +39,22 @@ export function TodoListClient({ todos: initialTodos }: TodoListClientProps) {
       'Content-Type': 'application/json',
     },
   });
+
+  // Callback to refresh todos from server
+  const refreshTodos = useCallback(async () => {
+    const result = await fetchTodos.refetch({
+      path: 'todos',
+    });
+
+    if (result && result.data) {
+      setTodos(result.data);
+    }
+  }, [fetchTodos]);
+
+  // Register refresh callback with parent
+  useEffect(() => {
+    onRefreshNeeded?.(refreshTodos);
+  }, [onRefreshNeeded, refreshTodos]);
 
   const handleToggleComplete = async (id: number, completed: boolean) => {
     const updatedTodo = await updateTodo.refetch({
