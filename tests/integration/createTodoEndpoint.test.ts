@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { z } from 'zod';
 
 /**
@@ -15,8 +15,6 @@ const createTodoSchema = z.object({
         .transform((val) => val.trim())
         .refine((val) => val.length > 0, 'Task title cannot be empty or whitespace only'),
 });
-
-type CreateTodoRequest = z.infer<typeof createTodoSchema>;
 
 describe('POST /api/todos - Validation Schema', () => {
     describe('Valid Input', () => {

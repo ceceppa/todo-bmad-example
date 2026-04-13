@@ -49,8 +49,8 @@ development_status:
   1-4-add-new-todos-through-calm-task-capture: done
   epic-1-retrospective: optional
 
-  epic-2: backlog
-  2-1-complete-tasks-with-clear-persisted-state: backlog
+  epic-2: in-progress
+  2-1-complete-tasks-with-clear-persisted-state: done
   2-2-delete-tasks-without-losing-orientation: backlog
   2-3-handle-loading-errors-and-retry-for-task-actions: backlog
   2-4-strengthen-accessibility-and-state-communication-for-core-actions: backlog

@@ -26,7 +26,7 @@ describe('API Response Envelope', () => {
     });
 
     test('should handle empty array', () => {
-      const testData: any[] = [];
+      const testData: Array<Record<string, unknown>> = [];
       const response = successResponse(testData);
       
       expect(response.data).toEqual([]);

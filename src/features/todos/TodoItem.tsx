@@ -1,24 +1,81 @@
+'use client';
+
+import { useState, useCallback } from 'react';
 import { Todo } from '@prisma/client';
 
 interface TodoItemProps {
   todo: Todo;
+  onToggleComplete?: (id: number, completed: boolean) => Promise<void>;
 }
 
 /**
  * TodoItem component - Displays a single todo item with Quiet Canvas styling
  * Shows title, completion state, and creation time
+ * Supports interactive completion toggling with optimistic updates
  */
-export function TodoItem({ todo }: TodoItemProps) {
+export function TodoItem({ todo: initialTodo, onToggleComplete }: TodoItemProps) {
+  const [todo, setTodo] = useState(initialTodo);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
   const formattedDate = new Date(todo.createdAt).toLocaleDateString('en-US', {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
   });
 
+  const handleToggleComplete = useCallback(async () => {
+    if (isLoading) return; // Prevent duplicate submissions
+    
+    const previousTodo = todo;
+    const newCompletedState = !todo.completed;
+    
+    try {
+      setError(null);
+      setIsLoading(true);
+      
+      // Optimistic update
+      setTodo({ ...todo, completed: newCompletedState });
+      
+      // Call parent handler if provided
+      if (onToggleComplete) {
+        await onToggleComplete(todo.id, newCompletedState);
+      }
+    } catch (err) {
+      // Revert optimistic update on error
+      setTodo(previousTodo);
+      setError(
+        err instanceof Error ? err.message : 'Failed to update task. Try again?'
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  }, [todo, isLoading, onToggleComplete]);
+
+  const handleRetry = useCallback(() => {
+    handleToggleComplete();
+  }, [handleToggleComplete]);
+
+  const handleKeyDown = useCallback((e: React.KeyboardEvent<HTMLButtonElement>) => {
+    // Handle keyboard activation (Space and Enter)
+    if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      handleToggleComplete();
+    }
+  }, [handleToggleComplete]);
+
   return (
     <div className="flex items-start gap-4 px-4 md:px-6 py-5 md:py-6 border-b border-subtle last:border-b-0 transition-colors hover:bg-surface-alt">
-      {/* Completion indicator - visual treatment beyond color */}
-      <div className="flex-shrink-0 mt-1">
+      {/* Completion control - keyboard accessible button */}
+      <button
+        onClick={handleToggleComplete}
+        onKeyDown={handleKeyDown}
+        disabled={isLoading}
+        aria-label={`${todo.completed ? 'Mark incomplete' : 'Mark complete'}: ${todo.title}`}
+        className="flex-shrink-0 mt-1 p-1 rounded hover:bg-surface-alt disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-accent-primary focus:ring-offset-0 transition-all"
+        title={todo.completed ? 'Mark incomplete' : 'Mark complete'}
+      >
+        {/* Completion indicator - visual treatment beyond color with non-color cues */}
         {todo.completed ? (
           <div className="w-6 h-6 bg-complete-bg rounded-full border-2 border-complete-text flex items-center justify-center flex-shrink-0">
             <span className="text-complete-text text-sm font-semibold">✓</span>
@@ -26,7 +83,7 @@ export function TodoItem({ todo }: TodoItemProps) {
         ) : (
           <div className="w-6 h-6 bg-white rounded-full border-2 border-accent-primary flex-shrink-0"></div>
         )}
-      </div>
+      </button>
 
       {/* Todo content - generous spacing and hierarchy */}
       <div className="flex-1 min-w-0 py-1">
@@ -41,7 +98,22 @@ export function TodoItem({ todo }: TodoItemProps) {
         </p>
         <p className="text-sm text-calm-text-tertiary mt-1.5 md:mt-2">
           {formattedDate}
+          {isLoading && <span className="ml-2">updating...</span>}
         </p>
+        
+        {/* Error message with retry option */}
+        {error && (
+          <div className="mt-2 p-2 bg-red-50 border border-red-200 rounded text-sm text-red-700">
+            <span>{error}</span>
+            <button
+              onClick={handleRetry}
+              className="ml-2 font-semibold hover:underline focus:outline-none focus:underline"
+              disabled={isLoading}
+            >
+              Retry
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

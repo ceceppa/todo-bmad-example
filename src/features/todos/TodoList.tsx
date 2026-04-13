@@ -1,7 +1,7 @@
 'use server';
 
 import { Todo } from '@prisma/client';
-import { TodoItem } from './TodoItem';
+import { TodoListClient } from './TodoListClient';
 import { EmptyState } from './EmptyState';
 import { TodoListErrorState } from './TodoListErrorState';
 
@@ -50,9 +50,7 @@ export async function TodoList() {
 
   return (
     <div className="bg-surface rounded-lg border border-subtle shadow-sm overflow-hidden">
-      {todos.map((todo) => (
-        <TodoItem key={todo.id} todo={todo} />
-      ))}
+      <TodoListClient todos={todos} />
     </div>
   );
 }
