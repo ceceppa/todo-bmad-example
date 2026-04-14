@@ -1,98 +1,38 @@
-import { useEffect, useState } from 'react';
-
-type FetchState = 'idle' | 'loading' | 'refetching' | 'success' | 'error';
-type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
-
-interface UseFetchState<ResponseType> {
-  data: ResponseType | null;
-  loading: boolean;
-  refetching: boolean;
-  error: Error | null;
-}
-
-type RefetchResult<ResponseType> = Pick<UseFetchState<ResponseType>, 'data' | 'error'>
-
-interface UseFetchResult<ResponseType, BodyType> extends UseFetchState<ResponseType> {
-  refetch: (args?: BodyType) => Promise<RefetchResult<ResponseType>>;
-}
-
-interface UseFetchConfig {
-  method?: HttpMethod;
-  headers?: Record<string, string>;
-  immediate?: boolean;
-  path: string;
-}
+import useSWR from 'swr';
 
 const DEFAULT_HEADERS: Record<string, string> = {
   'Accept-Version': '1.x',
   'Content-Type': 'application/json',
 };
 
-export function useFetch<ReturnType, BodyType = null>(
-  {
-    method = 'GET',
-    headers,
-    immediate = false,
-    path
-  }: UseFetchConfig
-): UseFetchResult<ReturnType, BodyType> {
-  const mergedHeaders = { ...DEFAULT_HEADERS, ...headers };
+const fetcher = async (url: string) => {
+  const response = await fetch(url, { headers: DEFAULT_HEADERS });
+  
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+  }
+  
+  return response.json();
+};
 
-  const [state, setState] = useState<FetchState>(immediate ? 'loading' : 'idle');
-  const [data, setData] = useState<ReturnType | null>(null);
-  const [error, setError] = useState<Error | null>(null);
+interface UseFetchConfig {
+  path: string;
+  immediate?: boolean;
+}
 
-  const refetch = async (body?: BodyType) => {
-    setState(state === 'success' || state === 'error' ? 'refetching' : 'loading');
-    setError(null);
+export function useFetch<ReturnType>({ path, immediate = true }: UseFetchConfig) {
+  const url = `${process.env.NEXT_PUBLIC_API_URL}/${path}`;
 
-    try {
-      const url = `${process.env.NEXT_PUBLIC_API_URL}/${path}`;
-      const fetchOptions: RequestInit = {
-        method,
-        headers: {
-          ...mergedHeaders,
-        }
-      };
-
-      if (body) {
-        fetchOptions.body = JSON.stringify(body);
-      }
-
-      const response = await fetch(url, fetchOptions);
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-      }
-
-      const result: ReturnType = await response.json();
-      setData(result);
-      setState('success');
-
-      return { data: result, error: null };
-    } catch (err) {
-      const errorObj = err instanceof Error ? err : new Error('Unknown error');
-      setError(errorObj);
-      setData(null);
-      setState('error');
-
-      return { data: null, error: errorObj };
-    }
-  };
-
-  useEffect(() => {
-    if (immediate) {
-      refetch();
-    }
-  }, []);
-
-  const loading = state === 'loading';
-  const hasError = state === 'error';
+  const { data, error, isLoading, isValidating, mutate } = useSWR<ReturnType>(
+    immediate ? url : null,
+    fetcher
+  );
 
   return {
-    data,
-    loading,
-    refetching: state === 'refetching',
-    error: hasError ? error : null,
-    refetch,
+    data: data ?? null,
+    loading: isLoading,
+    refetching: isValidating,
+    error: error ?? null,
+    refetch: () => mutate(), 
   };
 }

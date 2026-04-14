@@ -166,7 +166,7 @@ pnpm create next-app@latest todo-sdd-bmad
 **Important Decisions (Shape Architecture):**
 - Use a thin data-access layer around Prisma so UI and route handlers do not query the ORM directly
 - Standardize API errors into a consistent JSON envelope
-- Avoid caching todo data in MVP; prefer fresh reads after mutations
+- Use SWR for client-side todo API reads and mutations with explicit revalidation after writes
 - Use Docker for local execution and GitHub Actions for lint, unit/component tests, and build verification
 
 **Deferred Decisions (Post-MVP):**
@@ -215,10 +215,10 @@ pnpm create next-app@latest todo-sdd-bmad
 - Rationale: explicit, deterministic schema evolution is easier for reviewers and future agent work
 
 **Caching Strategy**
-- No dedicated caching layer in MVP
-- Todo reads should be request-time reads from SQLite
-- Mutations should be followed by explicit UI refresh/revalidation behavior rather than cache complexity
-- Rationale: avoids stale-state bugs and keeps behavior obvious
+- Use SWR as the frontend data-fetching layer for stale-while-revalidate behavior
+- Keep SQLite as the source of truth for all todo reads and writes
+- Revalidate `/api/todos` after create, update, and delete operations to keep UI state coherent
+- Rationale: SWR reduces boilerplate state handling while preserving predictable server-authoritative data
 
 ### Authentication & Security
 
