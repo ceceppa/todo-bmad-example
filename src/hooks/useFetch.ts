@@ -3,31 +3,24 @@ import { useEffect, useState } from 'react';
 type FetchState = 'idle' | 'loading' | 'refetching' | 'success' | 'error';
 type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
 
-interface RequestArgs {
-  path: string;
-  method?: HttpMethod;
-  headers?: Record<string, string>;
-  body?: any;
-}
-
-interface UseFetchState<T> {
-  data: T | null;
+interface UseFetchState<ResponseType> {
+  data: ResponseType | null;
   loading: boolean;
   refetching: boolean;
   error: Error | null;
 }
 
-type RefetchResult<T> = Pick<UseFetchState<T>, 'data' | 'error'>
+type RefetchResult<ResponseType> = Pick<UseFetchState<ResponseType>, 'data' | 'error'>
 
-interface UseFetchResult<T> extends UseFetchState<T> {
-  refetch: (args?: Partial<RequestArgs>) => Promise<RefetchResult<T>>;
+interface UseFetchResult<ResponseType, BodyType> extends UseFetchState<ResponseType> {
+  refetch: (args?: BodyType) => Promise<RefetchResult<ResponseType>>;
 }
 
 interface UseFetchConfig {
   method?: HttpMethod;
   headers?: Record<string, string>;
   immediate?: boolean;
-  initialArgs?: RequestArgs;
+  path: string;
 }
 
 const DEFAULT_HEADERS: Record<string, string> = {
@@ -35,48 +28,35 @@ const DEFAULT_HEADERS: Record<string, string> = {
   'Content-Type': 'application/json',
 };
 
-export function useFetch<T>(
-  config: UseFetchConfig = {}
-): UseFetchResult<T> {
-  const {
+export function useFetch<ReturnType, BodyType = null>(
+  {
     method = 'GET',
-    headers = {},
+    headers,
     immediate = false,
-    initialArgs,
-  } = config;
-
+    path
+  }: UseFetchConfig
+): UseFetchResult<ReturnType, BodyType> {
   const mergedHeaders = { ...DEFAULT_HEADERS, ...headers };
 
   const [state, setState] = useState<FetchState>(immediate ? 'loading' : 'idle');
-  const [data, setData] = useState<T | null>(null);
+  const [data, setData] = useState<ReturnType | null>(null);
   const [error, setError] = useState<Error | null>(null);
 
-  const refetch = async (args?: Partial<RequestArgs>) => {
-    const requestArgs: RequestArgs = {
-      ...initialArgs,
-      ...args,
-      path: args?.path ?? initialArgs?.path ?? '/',
-      method: args?.method ?? initialArgs?.method ?? method,
-      headers: {
-        ...mergedHeaders,
-        ...(initialArgs?.headers || {}),
-        ...(args?.headers || {}),
-      },
-      body: args?.body ?? initialArgs?.body,
-    };
-
+  const refetch = async (body?: BodyType) => {
     setState(state === 'success' || state === 'error' ? 'refetching' : 'loading');
     setError(null);
 
     try {
-      const url = `${process.env.NEXT_PUBLIC_API_URL}/api/${requestArgs.path}`;
+      const url = `${process.env.NEXT_PUBLIC_API_URL}/${path}`;
       const fetchOptions: RequestInit = {
-        method: requestArgs.method,
-        headers: requestArgs.headers,
+        method,
+        headers: {
+          ...mergedHeaders,
+        }
       };
 
-      if (requestArgs.body) {
-        fetchOptions.body = JSON.stringify(requestArgs.body);
+      if (body) {
+        fetchOptions.body = JSON.stringify(body);
       }
 
       const response = await fetch(url, fetchOptions);
@@ -84,7 +64,7 @@ export function useFetch<T>(
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
       }
 
-      const result: T = await response.json();
+      const result: ReturnType = await response.json();
       setData(result);
       setState('success');
 

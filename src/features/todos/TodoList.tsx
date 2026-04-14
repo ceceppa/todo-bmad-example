@@ -22,7 +22,6 @@ export function TodoList({ onRefreshNeeded }: TodoListProps) {
   const [isLoading, setIsLoading] = useState(true);
 
   const fetchTodos = async () => {
-    setIsLoading(true);
     try {
       const response = await fetch(
         `${process.env.NEXT_PUBLIC_API_URL}/api/todos`,

@@ -53,7 +53,7 @@ development_status:
   2-1-complete-tasks-with-clear-persisted-state: done
   2-2-delete-tasks-without-losing-orientation: done
   2-3-handle-loading-errors-and-retry-for-task-actions: done
-  2-4-strengthen-accessibility-and-state-communication-for-core-actions: backlog
+  2-4-strengthen-accessibility-and-state-communication-for-core-actions: ready-for-dev
   epic-2-retrospective: optional
 
   epic-3: backlog

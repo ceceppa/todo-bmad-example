@@ -12,6 +12,12 @@ interface TodoItemProps {
   onMutationSuccess?: () => Promise<void> | void;
 }
 
+interface TodoPutRequest {
+  completed: boolean
+}
+
+interface DeleteTodoResponse { success: boolean; id: number }
+
 /**
  * TodoItem component - Displays a single todo item with Quiet Canvas styling
  * Shows title, completion state, and creation time
@@ -28,14 +34,16 @@ export function TodoItem({
   const [error, setError] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  const updateTodo = useFetch<ApiResponse<Todo>>({
+  const updateTodo = useFetch<ApiResponse<Todo>, TodoPutRequest>({
+    path: `/todos/${todo.id}`,
     method: 'PUT',
     headers: {
       'Content-Type': 'application/json',
     },
   });
 
-  const deleteTodo = useFetch<ApiResponse<{ success: boolean; id: number }>>({
+  const deleteTodo = useFetch<ApiResponse<DeleteTodoResponse>>({
+    path: `/todos/${todo.id}`,
     method: 'DELETE',
     headers: {
       'Content-Type': 'application/json',
@@ -63,8 +71,7 @@ export function TodoItem({
 
       // Call parent handler if provided
       const result = await updateTodo.refetch({
-        path: `/todos/${todo.id}`,
-        body: { completed: newCompletedState },
+        completed: newCompletedState
       });
 
       if (result.error) {
@@ -100,9 +107,7 @@ export function TodoItem({
       setDeleteError(null);
       setIsDeleting(true);
 
-      const result = await deleteTodo.refetch({
-        path: `/todos/${todo.id}`,
-      });
+      const result = await deleteTodo.refetch();
 
       if (result.error) {
         throw result.error;
@@ -156,13 +161,13 @@ export function TodoItem({
       <div className="flex-1 min-w-0 py-1">
         <p
           className={`text-base md:text-lg leading-relaxed transition-all ${todo.completed
-              ? 'text-calm-text-secondary line-through'
-              : 'text-calm-text'
+            ? 'text-calm-text-tertiary line-through'
+            : 'text-calm-text'
             }`}
         >
           {todo.title}
         </p>
-        <p className="text-sm text-calm-text-secondary mt-1.5 md:mt-2">
+        <p className="text-sm text-calm-text-tertiary mt-1.5 md:mt-2">
           {formattedDate}
           {isLoading && <span className="ml-2">updating...</span>}
         </p>
