@@ -16,7 +16,7 @@ So that I stay oriented even when the system cannot complete a request.
 
 2. **Given** loading, error, and retry handling must remain consistent across task actions
    **When** the frontend fetch pattern is implemented for these interactions
-   **Then** the client components use the shared `useFetch` hook contract with `data`, `loading`, `error`, and `refetch` behavior instead of custom per-component fetch lifecycle implementations
+  **Then** the client components use shared SWR-backed hook contracts instead of custom per-component fetch lifecycle implementations: `useFetch` for read state (`data`, `loading`, `refetching`, `error`, `refetch`) and `useMutation` for action state (`data`, `loading`, `error`, `execute`)
 
 3. **Given** a task action fails unexpectedly
    **When** the backend returns an error or the request cannot complete
@@ -84,17 +84,18 @@ So that I stay oriented even when the system cannot complete a request.
   - [ ] Clear error when retry is attempted or manually dismissed
   - [ ] Support multiple simultaneous errors if needed (e.g., complete action fails on one todo, delete fails on another)
 - [ ] Implement retry logic
-  - [ ] Refetch hook already supports refetch() - use this for retries
+  - [ ] Use `useMutation.execute()` to retry the failed write action and `useFetch.refetch()` when list revalidation is required
   - [ ] Re-run the failed action with same parameters on retry
   - [ ] Update UI state (loading → success/error) based on retry result
 
-### Shared useFetch Hook (Already Implemented - Verify)
-- [ ] Verify `useFetch` hook exposes required contract (AC: 2)
+### Shared Hook Contracts (Already Implemented - Verify)
+- [ ] Verify shared hooks expose required contracts (AC: 2)
   - [ ] Confirm `data` property available after success
-  - [ ] Confirm `loading` property indicates request in progress
-  - [ ] Confirm `error` property contains Error object or null
-  - [ ] Confirm `refetch()` method accepts partial config override
-  - [ ] Confirm hook manages `idle`, `loading`, `refetching`, `success`, `error` internal states
+  - [ ] Confirm `loading` property indicates request in progress for both hooks
+  - [ ] Confirm `error` property contains Error object or null for both hooks
+  - [ ] Confirm `useFetch.refetch()` supports read revalidation
+  - [ ] Confirm `useMutation.execute()` triggers action requests with action payload
+  - [ ] Confirm SWR lifecycle state (`isLoading`/`isValidating` and `isMutating`) maps to exposed hook contract
 
 ### Validation Error Handling
 - [ ] Distinguish between validation errors (400) and other errors (AC: 5)
@@ -106,7 +107,7 @@ So that I stay oriented even when the system cannot complete a request.
 
 - **TaskCaptureInput Enhancements**:
   - Already has `isLoading` state and error display → extend to show loading UI
-  - Already calls `useFetch` implicitly via direct fetch → can stay as-is or migrate to `useFetch` hook
+  - Use shared `useMutation` for create requests to match action-hook standard
   - Must preserve input on validation error
   - Must show inline error message in same calm style as existing error state
 
@@ -118,9 +119,9 @@ So that I stay oriented even when the system cannot complete a request.
   - Display error message and retry option in a calm, inline pattern
 
 - **TodoListClient**:
-  - Already uses `useFetch` hook for update and delete actions
+  - Should use shared `useMutation` hooks for update and delete actions
   - Must track error state per action/per todo
-  - Must catch and handle errors from refetch calls
+  - Must catch and handle errors from mutation execute calls
   - Must provide error context and retry capability to TodoItem
 
 - **Error Response Contracts**:
@@ -135,7 +136,7 @@ So that I stay oriented even when the system cannot complete a request.
 
 ## Architecture Compliance
 
-- **useFetch Hook Pattern**: All API interactions (create, complete, delete) use shared `useFetch` hook's `loading`, `error`, and `refetch` contract
+- **Shared SWR Hook Pattern**: Read API state uses `useFetch`; create, complete, and delete actions use `useMutation`
 - **Response Envelope**: All errors extracted from standardized `{ error: {...} }` response envelope
 - **Component Boundaries**: TodoItem handles local action UI; TodoListClient handles state sync; TaskCaptureInput handles creation feedback
 - **Error Handling Strategy**: Calm, local, inline; preserve user context; provide retry path; do not duplicate or hide affected items
@@ -146,7 +147,8 @@ So that I stay oriented even when the system cannot complete a request.
 - `src/features/todos/TaskCaptureInput.tsx` — Enhance with loading UI and error persistence
 - `src/features/todos/TodoItem.tsx` — Add local error and loading state; display error + retry inline
 - `src/features/todos/TodoListClient.tsx` — Enhance to pass error/loading context to TodoItem
-- `src/hooks/useFetch.ts` — Already implemented; verify hook behavior
+- `src/hooks/useFetch.ts` — Shared SWR-backed read hook; verify `refetch`/revalidation behavior
+- `src/hooks/useMutation.ts` — Shared SWR-backed mutation hook; verify `execute` behavior
 - `tests/unit/TaskCaptureInput.test.tsx` — Add tests for loading and error states (if not present)
 - `tests/unit/TodoItem.test.tsx` — Extend with error display and retry tests
 - `tests/integration/createTodoEndpoint.test.ts` — Verify error response format
@@ -158,13 +160,13 @@ So that I stay oriented even when the system cannot complete a request.
 **From Story 2.2 (Delete Tasks):**
 - DELETE endpoint implemented with standardized error handling
 - TodoItem component accepts `onDelete` callback
-- TodoListClient manages delete state via `useFetch` hook
+- TodoListClient should manage delete state via shared `useMutation` hook
 - Error handling already uses standardized envelope
 
 **From Story 2.1 (Complete Tasks):**
 - PUT endpoint implemented with standardized error handling
 - TodoItem component accepts `onToggleComplete` callback
-- TodoListClient manages update state via `useFetch` hook
+- TodoListClient should manage update state via shared `useMutation` hook
 - Optimistic state updates implemented
 
 **From Story 1.4 (Task Capture):**
@@ -186,7 +188,7 @@ So that I stay oriented even when the system cannot complete a request.
 - Fetch calls wrapped in try/catch with error state management
 - TodoItem and TodoListClient work together: TodoListClient passes callbacks, TodoItem triggers them
 - Tests verify loading states prevent double-submission and errors display correctly
-- useFetch hook provides consistent abstraction for all fetch lifecycle management
+- Shared SWR-backed hooks provide consistent abstraction for read and write API lifecycle management
 
 ## Latest Tech Information
 
@@ -216,7 +218,7 @@ So that I stay oriented even when the system cannot complete a request.
 - Enhanced error extraction from API responses
 - Now properly checks for error objects in response envelope: `{ error: { code, message, details? } }`
 - Throws descriptive error messages that are caught by TodoItem component
-- Supports retry logic through refetch hook
+- Supports retry logic through shared hooks (`useMutation.execute()` for action retry and `useFetch.refetch()` for read revalidation)
 - Maintains independent loading state per action
 
 **TaskCaptureInput (`src/features/todos/TaskCaptureInput.tsx`)**  
@@ -253,10 +255,11 @@ So that I stay oriented even when the system cannot complete a request.
    - TodoItem: Disabled action buttons during requests
    - Loading states prevent duplicate submissions
 
-2. **AC 2 - Consistent useFetch hook contract** ✓
-   - All actions properly handle ApiResponse<T> envelope
-   - Error checking happens after refetch completes
-   - Data property only used after success verification
+2. **AC 2 - Consistent shared hook contracts** ✓
+  - All actions properly handle ApiResponse<T> envelope
+  - `useFetch` covers read lifecycle and revalidation (`data`, `loading`, `refetching`, `error`, `refetch`)
+  - `useMutation` covers action lifecycle (`data`, `loading`, `error`, `execute`)
+  - Components use hook outputs instead of bespoke per-component request lifecycle wiring
 
 3. **AC 3 - Clear failure messages in plain language** ✓
    - TaskCaptureInput: Shows error.message from server

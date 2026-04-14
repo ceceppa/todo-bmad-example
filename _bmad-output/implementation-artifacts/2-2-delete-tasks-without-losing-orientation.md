@@ -16,7 +16,7 @@ So that I can keep the workspace current without confusion or clutter.
 
 2. **Given** the frontend architecture standardizes client-side API orchestration
    **When** the delete interaction is implemented
-   **Then** the client-side fetch lifecycle and any post-delete refresh behavior use the shared `useFetch` hook pattern rather than bespoke loading and error state wiring
+   **Then** the delete request uses the shared SWR-backed `useMutation` hook pattern, and post-delete list consistency is handled through `useFetch` revalidation rather than bespoke loading and error state wiring
 
 3. **Given** the delete action succeeds
    **When** the backend confirms removal
@@ -63,12 +63,12 @@ So that I can keep the workspace current without confusion or clutter.
   - [ ] Support keyboard activation (Enter, Space) on the delete button.
   - [ ] Ensure visible focus state when the button receives keyboard focus.
 
-- [ ] Implement delete action in TodoList using the useFetch hook. (AC: 2, 3, 4, 5)
-  - [ ] Use the shared `useFetch` hook to manage delete request state (loading, error, data).
+- [ ] Implement delete action in TodoListClient using the useMutation hook. (AC: 2, 3, 4, 5)
+   - [ ] Use the shared SWR-backed `useMutation` hook to manage delete request state (`loading`, `error`, `data`).
   - [ ] When user clicks delete, send DELETE request to `/api/todos/[id]`.
   - [ ] Show calm loading feedback (disable button, optional subtle spinner) while delete is in progress.
   - [ ] Prevent duplicate delete attempts by disabling the control during in-flight state.
-  - [ ] On success, remove the todo from the visible list (update local state).
+   - [ ] On success, revalidate list data via `useFetch.refetch()` so the UI reconciles with server truth.
   - [ ] On failure, keep the todo visible, show inline error message, and provide retry button.
   - [ ] Ensure list layout remains stable and clear after deletion (no jarring reflow).
 
@@ -98,7 +98,7 @@ So that I can keep the workspace current without confusion or clutter.
   - [ ] Test delete action success: todo removed from list, layout stable.
   - [ ] Test delete action failure: todo remains visible, error message shown, retry button available.
   - [ ] Test loading state and duplicate-prevention during in-flight delete.
-  - [ ] Test useFetch hook integration: verify hook state is used correctly for loading/error handling.
+   - [ ] Test useMutation + useFetch integration: verify mutation state drives delete feedback and list refresh uses read revalidation.
   - [ ] Test accessibility: delete button has visible focus, keyboard operability, semantic meaning.
   - [ ] Test that delete control is visually restrained (not emphasized like primary actions).
 
@@ -120,7 +120,7 @@ This story implements the second **state-mutation** flow for the todo applicatio
 - **API Pattern**: DELETE `/api/todos/[id]` with proper error handling for not-found and server errors.
 - **Backend**: `todoRepository.deleteTodo(id)` method persists the removal to SQLite via Prisma.
 - **Frontend State**: Remove todo from local list on success; keep it visible with error state on failure.
-- **useFetch Hook**: This story introduces **mandatory use of the shared `useFetch` hook** (AC 2) for API state management. This is a change from Story 2.1's pattern—standardize on `useFetch` to avoid per-component fetch wiring.
+- **Hook Pattern**: This story requires shared SWR-backed hooks: use `useMutation` for delete action state and `useFetch` for post-delete read revalidation.
 - **Loading Feedback**: Subtle, local, non-alarming (consistent with Quiet Canvas calm aesthetic).
 - **Error Recovery**: Inline error message + nearby retry action; user never loses the task from view until deletion succeeds.
 - **Accessibility**: Delete control must be keyboard-operable, have visible focus, and be visually restrained.
@@ -135,28 +135,31 @@ This story implements the second **state-mutation** flow for the todo applicatio
 - Keyboard accessibility for core actions.
 
 **New Pattern for This Story:**
-- **Mandatory useFetch Hook**: Rather than duplicating fetch logic in each component, use the shared `useFetch` hook.
+- **Mandatory Hook Split**: Rather than duplicating fetch logic in each component, use shared hooks with clear responsibilities: `useMutation` for delete writes and `useFetch` for list reads/revalidation.
 - **Destructive Action Styling**: Visual restraint for delete (softer, smaller, less prominent than primary actions).
 - **Permanent Removal**: Unlike completion (which is reversible), deletion is permanent—keep the item visible during error states so user is never confused about whether it was deleted.
 
 ### Component Interaction Flow
 
 1. **User clicks delete button** → TodoList calls delete handler with todo ID
-2. **useFetch initiates request** → Loading state set, button disabled
+2. **useMutation.execute() initiates request** → Loading state set, button disabled
 3. **API call** → DELETE `/api/todos/[id]`
-4. **Success response** → Remove todo from list, update local state
+4. **Success response** → Revalidate todo list via `useFetch.refetch()` and update UI from server truth
 5. **Error response** → Keep todo visible, show inline error message, enable retry button
-6. **Retry** → Same flow from step 2 (useFetch re-runs mutation)
+6. **Retry** → Same flow from step 2 (`useMutation.execute()` re-runs mutation)
 
-### useFetch Hook Contract
+### Hook Contracts
 
-The `useFetch` hook should provide:
-- `data`: Result of the operation (for delete: the deleted todo or success confirmation)
+The `useMutation` hook should provide:
+- `data`: Result of the mutation operation (for delete: success confirmation)
 - `loading`: Boolean indicating request is in-flight
 - `error`: Error message or null
-- `refetch` or `mutate`: Function to re-run the operation (for retry)
+- `execute(body?)`: Function to trigger the delete request
 
-This story assumes `useFetch` already exists (from earlier stories) or will be created as a prerequisite. Check if it exists in `src/hooks/useFetch.ts`.
+The `useFetch` hook should provide read-side revalidation:
+- `refetch`: Function used after successful delete to refresh list data from the server
+
+This story assumes `useFetch` and `useMutation` exist as shared hooks. Verify both `src/hooks/useFetch.ts` and `src/hooks/useMutation.ts` before starting.
 
 ### Architecture Compliance
 
@@ -164,7 +167,7 @@ This story assumes `useFetch` already exists (from earlier stories) or will be c
 - **Repository**: `todoRepository.deleteTodo(id)` follows same pattern as `updateTodo`.
 - **Response Envelope**: Standardized `{ data: {...} }` or `{ error: {...} }` from `apiResponse` utility.
 - **Error Handling**: 400 (validation), 404 (not found), 500 (server error) mapped appropriately.
-- **Component Structure**: Delete interaction managed in TodoList and TodoItem; useFetch hook orchestrates API calls.
+- **Component Structure**: Delete interaction managed in TodoListClient and TodoItem; `useMutation` orchestrates delete calls while `useFetch` handles list revalidation.
 - **Testing**: Unit tests for route + repo in `tests/integration/`; component tests in `tests/unit/` or co-located.
 
 ### Technical Requirements
@@ -172,7 +175,8 @@ This story assumes `useFetch` already exists (from earlier stories) or will be c
 - **Next.js Route Handler (DELETE)**: Handle `[id]` dynamic route parameter; call repository; return standardized response.
 - **Repository Method**: `deleteTodo(id: string)` calls Prisma delete and handles not-found.
 - **Prisma Query**: `prisma.todo.delete({ where: { id } })`.
-- **useFetch Hook**: Must be called from TodoList or TodoListClient to manage delete request state.
+- **useMutation Hook**: Must be called from TodoListClient or TodoItem owner to manage delete request state.
+- **useFetch Hook**: Used for read-side list state and post-delete revalidation.
 - **Component Props**: TodoItem accepts delete callback prop; calls parent handler on delete button click.
 - **Keyboard Support**: Delete control uses the shared `Button` component and preserves native keyboard handling (Enter, Space).
 - **Loading State**: Button disabled during delete; optional spinner; no jarring changes.
@@ -185,8 +189,9 @@ This story assumes `useFetch` already exists (from earlier stories) or will be c
 - `src/app/api/todos/[id]/route.ts` — Extend DELETE handler (or add if not present)
 - `src/lib/todoRepository.ts` — Add `deleteTodo` method
 - `src/features/todos/TodoItem.tsx` — Add delete `Button` with keyboard support
-- `src/features/todos/TodoListClient.tsx` — Orchestrate delete using useFetch hook
-- `src/hooks/useFetch.ts` — Shared hook for API state management (assumed to exist; verify before starting)
+- `src/features/todos/TodoListClient.tsx` — Orchestrate delete using `useMutation` and trigger `useFetch` revalidation
+- `src/hooks/useFetch.ts` — Shared SWR-backed hook for read state and revalidation
+- `src/hooks/useMutation.ts` — Shared SWR-backed hook for mutation state and execution
 - `tests/integration/deleteTodoEndpoint.test.ts` — API route tests
 - `tests/unit/todoRepository.test.ts` — Extend with `deleteTodo` tests
 - `tests/unit/TodoItem.test.tsx` — Add delete button interaction tests
@@ -203,7 +208,7 @@ This story assumes `useFetch` already exists (from earlier stories) or will be c
 **From Story 1.4 (Task Capture):**
 - POST endpoint pattern with validation and error envelope.
 - Zod validation at API boundaries.
-- useFetch or similar pattern for API calls (verify which pattern is already in use).
+- SWR-backed hook pattern for API calls (useFetch for reads, useMutation for writes).
 
 **From Story 1.1-1.3 Foundation:**
 - Prisma/SQLite setup already in place.
@@ -218,13 +223,13 @@ This story assumes `useFetch` already exists (from earlier stories) or will be c
 - Components in `src/features/todos/` handle UI state and user interaction; TodoList and TodoItem are the primary components.
 - Tests co-located or in `tests/` folder with matching names.
 - Error handling follows `apiResponse` utility for consistency.
-- useFetch or custom fetch hooks manage API state; previous stories may show which pattern is preferred.
+- Shared SWR-backed hooks (`useFetch` + `useMutation`) manage API state consistently across features.
 
 ### Latest Tech Information
 
 - **Next.js 16.2.3**: DELETE method handled in route handlers; dynamic routes with `[id]` syntax for route parameters.
 - **Prisma 7.7.0**: `prisma.todo.delete()` is the standard method for removal; by default returns the deleted record.
-- **React (via Next.js App Router)**: Use hooks like `useState`, `useCallback` for local state; useFetch hook should abstract fetch logic.
+- **React (via Next.js App Router)**: Use hooks like `useState`, `useCallback` for local state; shared hooks should abstract API logic (`useFetch` for reads, `useMutation` for writes).
 - **React Testing Library**: Test user-visible behavior (delete button click, item removed from list, error states); avoid testing implementation details.
 - **Keyboard Accessibility**: Shared `Button` usage must preserve native keyboard activation (Enter and Space) and visible focus styles (for example with `:focus` or `:focus-visible`).
 
@@ -252,7 +257,7 @@ This story assumes `useFetch` already exists (from earlier stories) or will be c
 1. **API Route Tests**: Mock Prisma, test happy path (success), not-found (404), server error (500); verify response envelope.
 2. **Repository Tests**: Test `deleteTodo` method with Prisma mocking; verify correct delete query and return value.
 3. **Component Tests**: Test TodoItem renders delete button; keyboard interaction (Enter, Space); button styling and accessibility.
-4. **Integration Tests**: Test TodoList + TodoItem + useFetch interaction; delete success (item removed from list), error (item stays, error message shown, retry works).
+4. **Integration Tests**: Test TodoListClient + TodoItem + shared hook interaction; delete success (mutation succeeds and list revalidates), error (item stays, error message shown, retry works).
 5. **Accessibility Tests**: Verify delete button has visible focus, keyboard operability, sufficient contrast, semantic meaning.
 6. **Acceptance Criteria Validation**: Ensure all 7 ACs are verified by at least one test (unit, component, or integration).
 
@@ -263,20 +268,20 @@ This story assumes `useFetch` already exists (from earlier stories) or will be c
 2. **Visual Dominance**: Delete button appears too prominent, creating anxiety or confusion.
    - **Mitigation**: Style delete button as secondary/softer; place it away from primary actions; use muted color.
 3. **Duplicate Submissions**: User rapidly clicks delete button, sending multiple requests.
-   - **Mitigation**: Disable button during in-flight state (via useFetch `loading` flag); only enable after response.
+   - **Mitigation**: Disable button during in-flight state (via `useMutation` `loading` flag); only enable after response.
 4. **Silent Failures**: Delete request fails but user does not see error or retry option.
    - **Mitigation**: Inline, visible error message + nearby retry button; no error auto-dismiss timeout.
 5. **List Reflow**: After delete, remaining todos shift position unexpectedly, disorienting user.
    - **Mitigation**: Ensure list layout is stable by calculating heights appropriately; avoid sudden height changes.
-6. **useFetch Integration**: If useFetch hook does not exist or has incompatible interface, implementation could be blocked.
-   - **Mitigation**: Verify useFetch exists and confirm its contract (`data`, `loading`, `error`, `refetch`) before starting. If it does not exist, create it (should be a simple custom hook similar to Story 2.1's pattern).
+6. **Hook Integration**: If shared hooks are missing or contracts drift, implementation could be blocked.
+   - **Mitigation**: Verify both hooks exist and confirm contracts before starting: `useFetch` (`data`, `loading`, `refetching`, `error`, `refetch`) and `useMutation` (`data`, `loading`, `error`, `execute`).
 
 ## Acceptance Criteria Mapping
 
 | AC # | Task(s) Implementing | Tested By |
 |------|----------------------|-----------|
 | 1 | DELETE endpoint + repository | API route tests, integration tests |
-| 2 | useFetch hook integration | Component & integration tests |
+| 2 | useMutation + useFetch integration | Component & integration tests |
 | 3 | List removal on success | Integration tests, component tests |
 | 4 | Loading state + prevent duplicates | Component tests, integration tests |
 | 5 | Error message + retry | Integration tests, error state tests |
@@ -293,7 +298,7 @@ Claude Haiku 4.5
 
 - Story 2.2 created from comprehensive Epic 2.2 analysis
 - DELETE endpoint + repository implementation pending
-- useFetch hook to be integrated (verify existing hook or create if needed)
+- Shared SWR-backed hook integration expected (`useMutation` for delete + `useFetch` revalidation)
 - Visual restraint pattern applied to delete control (secondary styling, away from primary actions)
 - Error recovery pattern consistent with Story 2.1
 - Keyboard accessibility built in via shared `Button` component semantics
@@ -334,7 +339,7 @@ _To be populated during implementation._
 ### Architectural Patterns
 - **API**: REST-style Route Handlers with standardized error envelope
 - **Data Access**: Repository pattern (`todoRepository.ts`) centralizes Prisma
-- **State Management**: useFetch hook for API state + local React state for UI
+- **State Management**: SWR-backed shared hooks (`useFetch` for reads and `useMutation` for writes) + local React state for UI
 - **Components**: Feature-oriented structure under `src/features/todos/`
 - **Error Handling**: Consistent "code + message + details" envelope; 400/404/500 status codes
 

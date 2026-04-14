@@ -294,7 +294,8 @@ pnpm create next-app@latest todo-sdd-bmad
 - Use:
   - Server Components for initial data loading
   - Client Components for interactions
-  - a shared feature-local `useFetch` hook for client-side reads, refetches, and mutation follow-up refreshes
+  - a shared `useFetch` hook (backed by SWR `useSWR`) for client-side reads and refetch/revalidation behavior
+  - a shared `useMutation` hook (backed by SWR `useSWRMutation`) for client-side create, update, and delete requests
   - local React state for form and transient UI state
   - URL search params for filter/sort state if needed
 - Rationale: smallest workable solution and best fit for Next.js App Router
@@ -314,7 +315,7 @@ pnpm create next-app@latest todo-sdd-bmad
 
 **Performance Optimization**
 - Prefer server rendering for initial page data
-- Standardize client-triggered fetch and refetch behavior behind a small `useFetch` hook instead of ad hoc `useEffect` + `fetch` state wiring in each component
+- Standardize client-side API behavior behind `useFetch` for reads and `useMutation` for writes instead of ad hoc `useEffect` + `fetch` state wiring in each component
 - Use optimistic UI only where it stays simple and testable
 - Avoid premature memoization and client-side state duplication
 - Rationale: correctness and clarity matter more than micro-optimizations here
@@ -491,9 +492,11 @@ pnpm create next-app@latest todo-sdd-bmad
 
 **State Management Patterns:**
 - Server state comes from server-rendered reads or explicit fetch calls, not duplicated across multiple client stores
-- Client-side fetch orchestration should use a shared `useFetch` hook rather than bespoke loading/error/data wiring in each component
-- The `useFetch` hook should expose `data`, `loading`, `error`, and `refetch`, and internally manage `idle`, `loading`, `refetching`, `success`, and `error` fetch states
-- Use `immediate = true` when a client component owns an initial fetch; use `refetch` after mutations when the UI must reconcile against server truth
+- Client-side read orchestration should use a shared `useFetch` hook rather than bespoke loading/error/data wiring in each component
+- Client-side write orchestration should use a shared `useMutation` hook rather than per-component POST/PUT/DELETE fetch wiring
+- The `useFetch` hook should expose `data`, `loading`, `refetching`, `error`, and `refetch`, and support optional deferred execution via `immediate = false`
+- The `useMutation` hook should expose `data`, `loading`, `error`, and `execute(body)` for mutation requests
+- Use `useFetch.refetch()` after successful mutations when the UI must reconcile against server truth
 - UI-only state stays local to client components
 - Form state stays inside the form component or a feature-local hook
 - Avoid introducing Redux, Zustand, or context-based global state for todo CRUD in MVP
@@ -511,6 +514,7 @@ pnpm create next-app@latest todo-sdd-bmad
 **Loading State Patterns:**
 - Use explicit loading states for all user-triggered mutations
 - For data reads owned by client components, loading and retry behavior should come from the shared `useFetch` hook instead of one-off boolean flags
+- For create/update/delete actions, loading and error behavior should come from the shared `useMutation` hook instead of custom request state wiring
 - Loading labels should describe the action:
   - `Creating todo...`
   - `Saving changes...`
@@ -527,7 +531,7 @@ pnpm create next-app@latest todo-sdd-bmad
 - Use the standardized API response and error envelopes
 - Keep runtime validation at the input boundary with Zod
 - Keep database access behind a consistent Prisma client and repository boundary
-- Reuse the shared `useFetch` pattern for client-side API interaction unless the flow is fully server-rendered and needs no client fetch lifecycle
+- Reuse the shared `useFetch` + `useMutation` hook patterns for client-side API interaction unless the flow is fully server-rendered and needs no client fetch lifecycle
 - Keep tests co-located except for end-to-end coverage
 - Avoid introducing new state-management or API abstractions without updating architecture
 - Preserve feature-oriented organization for todo-related code
@@ -542,7 +546,8 @@ pnpm create next-app@latest todo-sdd-bmad
 
 **Good Examples:**
 - `src/features/todos/components/TodoList.tsx`
-- `src/features/todos/hooks/useFetch.ts`
+- `src/hooks/useFetch.ts`
+- `src/hooks/useMutation.ts`
 - `src/features/todos/lib/todo-schema.ts`
 - `src/features/todos/lib/todo-repository.ts`
 - `src/app/api/todos/route.ts`
@@ -755,7 +760,7 @@ todo-sdd-bmad/
 
 **Internal Communication:**
 - Page and client components interact with route handlers through fetch-based API calls or server-side data loading
-- Client components that own API lifecycle behavior should do so through a shared `useFetch` hook wrapping the fetch function for that interaction
+- Client components that own API lifecycle behavior should use shared hooks: `useFetch` for reads and `useMutation` for writes
 - Route handlers delegate to feature/domain logic
 - Feature/domain logic delegates to repository layer
 - Repository layer is the only layer that talks to Prisma directly
@@ -769,13 +774,14 @@ todo-sdd-bmad/
 
 **Data Flow:**
 - User action in client component
-- local form/filter state update or `useFetch.refetch()` call
-- shared `useFetch` hook invokes request function and manages client fetch lifecycle
+- local form/filter state update
+- shared `useMutation.execute(body)` call for write actions or `useFetch.refetch()` for manual read refresh
+- shared hook (`useFetch` or `useMutation`) invokes request function and manages client API lifecycle
 - request sent to route handler
 - request validated with Zod
 - service/repository executes persistence
 - standardized API response returned
-- `useFetch` stores result or error and the UI refreshes from server truth
+- hook result/error state updates and the UI refreshes from server truth (including post-mutation revalidation)
 
 ### File Organization Patterns
 

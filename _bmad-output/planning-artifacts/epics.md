@@ -111,6 +111,7 @@ NFR15: Error handling should avoid exposing unnecessary internal implementation 
 - CI must validate install, lint, typecheck, Vitest, and production build, with Playwright added for browser-level coverage.
 - Error handling must map validation failures to 400-level responses, missing resources to 404, and unexpected failures to sanitized 500 responses.
 - Loading states must be explicit for user-triggered mutations, duplicate submissions must be prevented, and empty/loading/error states must remain distinct.
+- Frontend API orchestration must use SWR-backed shared hooks: `useFetch` (`useSWR`) for reads and revalidation, and `useMutation` (`useSWRMutation`) for create/update/delete actions.
 - The implementation must preserve same-origin usage, sanitized errors, and no application-level encryption or auth concerns in MVP scope.
 
 ### UX Design Requirements
@@ -404,7 +405,7 @@ So that I can keep the workspace current without confusion or clutter.
 
 **Given** the frontend architecture standardizes client-side API orchestration
 **When** the delete interaction is implemented
-**Then** the client-side fetch lifecycle and any post-delete refresh behavior use the shared `useFetch` hook pattern rather than bespoke loading and error state wiring
+**Then** the delete request uses the shared SWR-backed `useMutation` hook pattern, and post-delete list consistency is handled through `useFetch` revalidation rather than bespoke loading and error state wiring
 
 **Given** the delete action succeeds
 **When** the backend confirms removal
@@ -442,7 +443,7 @@ So that I stay oriented even when the system cannot complete a request.
 
 **Given** loading, error, and retry handling must remain consistent across task actions
 **When** the frontend fetch pattern is implemented for these interactions
-**Then** the client components use the shared `useFetch` hook contract with `data`, `loading`, `error`, and `refetch` behavior instead of custom per-component fetch lifecycle implementations
+**Then** client components use the shared SWR-backed hook contracts instead of custom per-component fetch lifecycle implementations: `useFetch` for read state (`data`, `loading`, `refetching`, `error`, `refetch`) and `useMutation` for action state (`data`, `loading`, `error`, `execute`)
 
 **Given** a task action fails unexpectedly
 **When** the backend returns an error or the request cannot complete
