@@ -5,7 +5,6 @@ import { TodoItem } from './TodoItem';
 
 interface TodoListClientProps {
   todos: Todo[];
-  onMutationSuccess?: () => Promise<void>;
 }
 
 /**
@@ -13,12 +12,11 @@ interface TodoListClientProps {
  * Manages state updates for completion toggle, deletion, loading, and errors
  * Orchestrates optimistic updates and server synchronization
  */
-export function TodoListClient({ todos, onMutationSuccess }: TodoListClientProps) {
+export function TodoListClient({ todos }: TodoListClientProps) {
   return <>{todos.map((todo) => (
     <TodoItem
       key={todo.id}
       todo={todo}
-      onMutationSuccess={onMutationSuccess}
     />
   ))}</>;
 }

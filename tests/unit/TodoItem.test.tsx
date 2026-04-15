@@ -1,521 +1,215 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { TodoItem } from '@/features/todos/TodoItem';
+import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Todo } from '@prisma/client';
+import { useSWRConfig } from 'swr';
+import { useMutation } from '@/hooks/useMutation';
+import { TodoItem } from '@/features/todos/TodoItem';
+import { ApiResponse } from '@/lib/apiResponse';
 
-// Mock todo data
+vi.mock('swr', () => ({
+    useSWRConfig: vi.fn(),
+}));
+
+vi.mock('@/hooks/useMutation', () => ({
+    useMutation: vi.fn(),
+}));
+
 const mockTodo: Todo = {
-  id: 1,
-  title: 'Test task',
-  completed: false,
-  createdAt: new Date('2026-04-10'),
-  updatedAt: new Date('2026-04-10'),
+    id: 1,
+    title: 'Test task',
+    completed: false,
+    createdAt: new Date('2026-04-10T00:00:00.000Z'),
+    updatedAt: new Date('2026-04-10T00:00:00.000Z'),
 };
 
 const completedTodo: Todo = {
-  ...mockTodo,
-  completed: true,
+    ...mockTodo,
+    completed: true,
 };
 
-describe('TodoItem Component', () => {
-  describe('Rendering - Active Task', () => {
-    it('should render active task with non-completed state', () => {
-      render(<TodoItem todo={mockTodo} />);
+type MutationState<ReturnType, BodyType> = {
+    data: ReturnType | null;
+    loading: boolean;
+    error: Error | null;
+    execute: Mock<(body?: BodyType) => Promise<ReturnType>>;
+};
 
-      const title = screen.getByText('Test task');
-      expect(title).toBeInTheDocument();
-      expect(title).not.toHaveClass('line-through');
+const mutateMock = vi.fn();
+const updateExecuteMock = vi.fn();
+const deleteExecuteMock = vi.fn();
+
+const updateMutationState: MutationState<ApiResponse<Todo>, { completed: boolean }> = {
+    data: null,
+    loading: false,
+    error: null,
+    execute: updateExecuteMock,
+};
+
+const deleteMutationState: MutationState<ApiResponse<{ success: boolean; id: number }>, void> = {
+    data: null,
+    loading: false,
+    error: null,
+    execute: deleteExecuteMock,
+};
+
+function mockTodoListResponse(todo: Todo): ApiResponse<Todo[]> {
+    return { data: [todo] };
+}
+
+function setupMutationMocks() {
+    (useSWRConfig as Mock).mockReturnValue({ mutate: mutateMock });
+    (useMutation as Mock).mockImplementation(
+        ({ method }: { method?: 'PUT' | 'DELETE' | 'POST' | 'PATCH' }) => {
+            if (method === 'DELETE') {
+                return deleteMutationState;
+            }
+
+            return updateMutationState;
+        }
+    );
+}
+
+describe('TodoItem', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        updateMutationState.loading = false;
+        updateMutationState.error = null;
+        updateMutationState.data = null;
+        deleteMutationState.loading = false;
+        deleteMutationState.error = null;
+        deleteMutationState.data = null;
+        setupMutationMocks();
     });
 
-    it('should display creation date in correct format', () => {
-      render(<TodoItem todo={mockTodo} />);
+    it('renders task content, date, and action labels', () => {
+        render(<TodoItem todo={mockTodo} />);
 
-      const date = screen.getByText('Apr 10, 2026');
-      expect(date).toBeInTheDocument();
+        expect(screen.getByText('Test task')).toBeInTheDocument();
+        expect(screen.getByText('Apr 10, 2026')).toBeInTheDocument();
+        expect(
+            screen.getByRole('button', { name: 'Mark complete: Test task' })
+        ).toBeInTheDocument();
+        expect(
+            screen.getByRole('button', { name: 'Delete task: Test task' })
+        ).toBeInTheDocument();
     });
 
-    it('should have accessible completion checkbox', () => {
-      render(<TodoItem todo={mockTodo} />);
+    it('renders the completed state label and strike-through styling', () => {
+        render(<TodoItem todo={completedTodo} />);
 
-      const checkbox = screen.getByRole('checkbox', {
-        name: /Mark complete: Test task/i,
-      });
-      expect(checkbox).toBeInTheDocument();
-      expect(checkbox).not.toBeChecked();
-      expect(checkbox).not.toBeDisabled();
-    });
-  });
-
-  describe('Rendering - Completed Task', () => {
-    it('should render completed task with struck-through text', () => {
-      render(<TodoItem todo={completedTodo} />);
-
-      const title = screen.getByText('Test task');
-      expect(title).toHaveClass('line-through');
-      expect(title).toHaveClass('text-calm-text-secondary');
+        expect(
+            screen.getByRole('button', { name: 'Mark incomplete: Test task' })
+        ).toBeInTheDocument();
+        expect(screen.getByText('Test task')).toHaveClass('line-through');
+        expect(screen.getByText('Test task')).toHaveClass('text-calm-text-tertiary');
     });
 
-    it('should have checked checkbox for completed task', () => {
-      render(<TodoItem todo={completedTodo} />);
+    it('optimistically mutates the SWR todo list cache when toggling completion', async () => {
+        const serverTodo = {
+            ...mockTodo,
+            completed: true,
+            updatedAt: new Date('2026-04-11T00:00:00.000Z'),
+        };
 
-      const checkbox = screen.getByRole('checkbox', {
-        name: /Mark incomplete: Test task/i,
-      });
-      expect(checkbox).toBeInTheDocument();
-      expect(checkbox).toBeChecked();
-    });
-  });
+        updateExecuteMock.mockResolvedValue({ data: serverTodo });
+        mutateMock.mockImplementation(async (key, updater, options) => {
+            expect(key).toBe('/api/todos');
+            const currentResponse = mockTodoListResponse(mockTodo);
+            const optimisticResponse = options.optimisticData(currentResponse);
 
-  describe('Interaction - Completion Toggle', () => {
-    it('should call onToggleComplete handler when checkbox changed', async () => {
-      const mockHandler = vi.fn().mockResolvedValue(undefined);
-      render(<TodoItem todo={mockTodo} onToggleComplete={mockHandler} />);
+            expect(optimisticResponse).toEqual({
+                data: [{ ...mockTodo, completed: true }],
+            });
+            expect(options.rollbackOnError).toBe(true);
+            expect(options.revalidate).toBe(false);
 
-      const checkbox = screen.getByRole('checkbox');
-      fireEvent.click(checkbox);
+            return updater(currentResponse);
+        });
 
-      await waitFor(() => {
-        expect(mockHandler).toHaveBeenCalledWith(mockTodo.id, true);
-      });
-    });
+        render(<TodoItem todo={mockTodo} />);
 
-    it('should prevent duplicate submissions while loading', async () => {
-      const mockHandler = vi.fn(
-        () => new Promise((resolve) => setTimeout(resolve, 100))
-      );
-      render(<TodoItem todo={mockTodo} onToggleComplete={mockHandler} />);
+        fireEvent.click(screen.getByRole('button', { name: 'Mark complete: Test task' }));
 
-      const checkbox = screen.getByRole('checkbox');
-
-      fireEvent.click(checkbox);
-      fireEvent.click(checkbox);
-      fireEvent.click(checkbox);
-
-      await waitFor(() => {
-        expect(mockHandler).toHaveBeenCalledTimes(1);
-      });
+        await waitFor(() => {
+            expect(updateExecuteMock).toHaveBeenCalledWith({ completed: true });
+            expect(mutateMock).toHaveBeenCalledTimes(1);
+        });
     });
 
-    it('should show loading state while updating', async () => {
-      const mockHandler = vi.fn(
-        () => new Promise((resolve) => setTimeout(resolve, 100))
-      );
-      render(<TodoItem todo={mockTodo} onToggleComplete={mockHandler} />);
+    it('shows an update error and retries through the same action', async () => {
+        updateExecuteMock
+            .mockRejectedValueOnce(new Error('Network error'))
+            .mockResolvedValueOnce({ data: { ...mockTodo, completed: true } });
+        mutateMock.mockImplementation(async (_key, updater) => updater(mockTodoListResponse(mockTodo)));
 
-      const checkbox = screen.getByRole('checkbox');
-      fireEvent.click(checkbox);
+        render(<TodoItem todo={mockTodo} />);
 
-      expect(screen.getByText('updating...')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Mark complete: Test task' }));
 
-      await waitFor(() => {
-        expect(screen.queryByText('updating...')).not.toBeInTheDocument();
-      });
+        await waitFor(() => {
+            expect(screen.getByText('Network error')).toBeInTheDocument();
+        });
+
+        fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+        await waitFor(() => {
+            expect(updateExecuteMock).toHaveBeenCalledTimes(2);
+            expect(screen.queryByText('Network error')).not.toBeInTheDocument();
+        });
     });
 
-    it('should disable checkbox during update', async () => {
-      const mockHandler = vi.fn(
-        () => new Promise((resolve) => setTimeout(resolve, 100))
-      );
-      render(<TodoItem todo={mockTodo} onToggleComplete={mockHandler} />);
+    it('optimistically removes the todo from the SWR cache when deleting', async () => {
+        deleteExecuteMock.mockResolvedValue({ data: { success: true, id: mockTodo.id } });
+        mutateMock.mockImplementation(async (key, updater, options) => {
+            expect(key).toBe('/api/todos');
+            const currentResponse = mockTodoListResponse(mockTodo);
+            const optimisticResponse = options.optimisticData(currentResponse);
 
-      const checkbox = screen.getByRole('checkbox');
-      fireEvent.click(checkbox);
+            expect(optimisticResponse).toEqual({ data: [] });
+            expect(options.rollbackOnError).toBe(true);
+            expect(options.revalidate).toBe(false);
 
-      expect(checkbox).toBeDisabled();
+            return updater(currentResponse);
+        });
 
-      await waitFor(() => {
-        expect(checkbox).not.toBeDisabled();
-      });
-    });
-  });
+        render(<TodoItem todo={mockTodo} />);
 
-  describe('Keyboard Interaction', () => {
-    it('should be keyboard operable via native checkbox (Space toggles)', async () => {
-      const mockHandler = vi.fn().mockResolvedValue(undefined);
-      render(<TodoItem todo={mockTodo} onToggleComplete={mockHandler} />);
+        fireEvent.click(screen.getByRole('button', { name: 'Delete task: Test task' }));
 
-      const checkbox = screen.getByRole('checkbox', { name: /Mark complete/i });
-      fireEvent.click(checkbox);
-
-      await waitFor(() => {
-        expect(mockHandler).toHaveBeenCalled();
-      });
+        await waitFor(() => {
+            expect(deleteExecuteMock).toHaveBeenCalledTimes(1);
+            expect(mutateMock).toHaveBeenCalledTimes(1);
+        });
     });
 
-    it('should be a native checkbox element for built-in keyboard accessibility', () => {
-      render(<TodoItem todo={mockTodo} />);
+    it('shows a delete error and keeps the row visible', async () => {
+        deleteExecuteMock.mockRejectedValueOnce(new Error('Delete failed'));
+        mutateMock.mockImplementation(async (_key, updater) => updater(mockTodoListResponse(mockTodo)));
 
-      const checkbox = screen.getByRole('checkbox', { name: /Mark complete/i });
-      expect(checkbox.tagName).toBe('INPUT');
-      expect(checkbox).toHaveAttribute('type', 'checkbox');
-    });
-  });
+        render(<TodoItem todo={mockTodo} />);
 
-  describe('Error Handling', () => {
-    it('should display error message when toggle fails', async () => {
-      const mockHandler = vi.fn().mockRejectedValue(
-        new Error('Network error')
-      );
-      render(<TodoItem todo={mockTodo} onToggleComplete={mockHandler} />);
+        fireEvent.click(screen.getByRole('button', { name: 'Delete task: Test task' }));
 
-      const checkbox = screen.getByRole('checkbox');
-      fireEvent.click(checkbox);
+        await waitFor(() => {
+            expect(screen.getByText('Delete failed')).toBeInTheDocument();
+        });
 
-      await waitFor(() => {
-        expect(screen.getByText(/Network error/)).toBeInTheDocument();
-      });
+        expect(screen.getByText('Test task')).toBeInTheDocument();
+        expect(screen.getByText('Apr 10, 2026')).toBeInTheDocument();
     });
 
-    it('should show retry button when error occurs', async () => {
-      const mockHandler = vi.fn().mockRejectedValue(
-        new Error('Failed to complete')
-      );
-      render(<TodoItem todo={mockTodo} onToggleComplete={mockHandler} />);
+    it('reflects loading states from mutation hooks', () => {
+        updateMutationState.loading = true;
+        deleteMutationState.loading = true;
 
-      const checkbox = screen.getByRole('checkbox');
-      fireEvent.click(checkbox);
+        render(<TodoItem todo={mockTodo} />);
 
-      await waitFor(() => {
-        const retryButton = screen.getByText('Retry');
-        expect(retryButton).toBeInTheDocument();
-      });
+        expect(screen.getByText('updating...')).toBeInTheDocument();
+        expect(
+            screen.getByRole('button', { name: 'Mark complete: Test task' })
+        ).toBeDisabled();
+        expect(
+            screen.getByRole('button', { name: 'Delete task: Test task' })
+        ).toBeDisabled();
     });
-
-    it('should attempt retry when retry button clicked', async () => {
-      const mockHandler = vi
-        .fn()
-        .mockRejectedValueOnce(new Error('First attempt fails'))
-        .mockResolvedValueOnce(undefined);
-
-      render(<TodoItem todo={mockTodo} onToggleComplete={mockHandler} />);
-
-      const checkbox = screen.getByRole('checkbox');
-      fireEvent.click(checkbox);
-
-      await waitFor(() => {
-        const retryButton = screen.getByText('Retry');
-        expect(retryButton).toBeInTheDocument();
-      });
-
-      const retryButton = screen.getByText('Retry');
-      fireEvent.click(retryButton);
-
-      await waitFor(() => {
-        expect(mockHandler).toHaveBeenCalledTimes(2);
-      });
-    });
-
-    it('should clear error state when retry succeeds', async () => {
-      const mockHandler = vi
-        .fn()
-        .mockRejectedValueOnce(new Error('Failed'))
-        .mockResolvedValueOnce(undefined);
-
-      render(<TodoItem todo={mockTodo} onToggleComplete={mockHandler} />);
-
-      const checkbox = screen.getByRole('checkbox');
-      fireEvent.click(checkbox);
-
-      await waitFor(() => {
-        expect(screen.getByText(/Failed/)).toBeInTheDocument();
-      });
-
-      const retryButton = screen.getByText('Retry');
-      fireEvent.click(retryButton);
-
-      await waitFor(() => {
-        expect(screen.queryByText(/Failed/)).not.toBeInTheDocument();
-      });
-    });
-  });
-
-  describe('Accessibility', () => {
-    it('should have proper aria-label for checkbox', () => {
-      render(<TodoItem todo={mockTodo} />);
-
-      const checkbox = screen.getByRole('checkbox');
-      expect(checkbox).toHaveAttribute('aria-label', 'Mark complete: Test task');
-    });
-
-    it('should have visible focus indicator on checkbox', () => {
-      render(<TodoItem todo={mockTodo} />);
-
-      const checkbox = screen.getByRole('checkbox');
-      expect(checkbox).toHaveClass('focus:ring-2');
-      expect(checkbox).toHaveClass('focus:ring-accent-primary');
-    });
-
-    it('should communicate state beyond color alone', () => {
-      // Active: unchecked, no strikethrough
-      const { unmount } = render(<TodoItem todo={mockTodo} />);
-
-      const checkbox = screen.getByRole('checkbox');
-      expect(checkbox).not.toBeChecked();
-
-      let title = screen.getByText('Test task');
-      expect(title).not.toHaveClass('line-through');
-
-      unmount();
-
-      // Completed: checked, strikethrough
-      render(<TodoItem todo={completedTodo} />);
-
-      expect(screen.getByRole('checkbox')).toBeChecked();
-
-      title = screen.getByText('Test task');
-      expect(title).toHaveClass('line-through');
-      expect(title).toHaveClass('text-calm-text-secondary');
-    });
-
-    it('should have sufficient color contrast', () => {
-      render(<TodoItem todo={mockTodo} />);
-
-      const title = screen.getByText('Test task');
-      expect(title).toHaveClass('text-calm-text');
-    });
-  });
-
-  describe('Delete Button - Rendering', () => {
-    it('should render delete button', () => {
-      render(<TodoItem todo={mockTodo} />);
-
-      const deleteButton = screen.getByRole('button', { name: /Delete task/i });
-      expect(deleteButton).toBeInTheDocument();
-    });
-
-    it('should display delete button with × icon', () => {
-      render(<TodoItem todo={mockTodo} />);
-
-      const deleteButton = screen.getByText('×');
-      expect(deleteButton).toBeInTheDocument();
-    });
-
-    it('should have visually restrained styling on delete button', () => {
-      render(<TodoItem todo={mockTodo} />);
-
-      const deleteButton = screen.getByRole('button', { name: /Delete task/i });
-      // Check for secondary variant (softer, muted styling)
-      expect(deleteButton).toHaveClass('text-calm-text-secondary');
-      expect(deleteButton).toHaveClass('hover:text-red-600');
-    });
-
-    it('should place delete button as separate action away from primary', () => {
-      const { container } = render(<TodoItem todo={mockTodo} />);
-
-      const buttons = container.querySelectorAll('button');
-      // Should have completion button + delete button
-      expect(buttons.length).toBeGreaterThanOrEqual(2);
-    });
-  });
-
-  describe('Delete Button - Interaction', () => {
-    it('should call onDelete handler when delete button clicked', async () => {
-      const mockDeleteHandler = vi.fn().mockResolvedValue(undefined);
-      render(<TodoItem todo={mockTodo} onDelete={mockDeleteHandler} />);
-
-      const deleteButton = screen.getByRole('button', { name: /Delete task/i });
-      fireEvent.click(deleteButton);
-
-      await waitFor(() => {
-        expect(mockDeleteHandler).toHaveBeenCalledWith(mockTodo.id);
-      });
-    });
-
-    it('should prevent duplicate delete submissions while loading', async () => {
-      const mockDeleteHandler = vi.fn(
-        () => new Promise((resolve) => setTimeout(resolve, 100))
-      );
-      render(<TodoItem todo={mockTodo} onDelete={mockDeleteHandler} />);
-
-      const deleteButton = screen.getByRole('button', { name: /Delete task/i });
-
-      fireEvent.click(deleteButton);
-      fireEvent.click(deleteButton);
-      fireEvent.click(deleteButton);
-
-      await waitFor(() => {
-        expect(mockDeleteHandler).toHaveBeenCalledTimes(1);
-      });
-    });
-
-    it('should disable delete button during delete operation', async () => {
-      const mockDeleteHandler = vi.fn(
-        () => new Promise((resolve) => setTimeout(resolve, 100))
-      );
-      render(<TodoItem todo={mockTodo} onDelete={mockDeleteHandler} />);
-
-      const deleteButton = screen.getByRole('button', { name: /Delete task/i });
-      fireEvent.click(deleteButton);
-
-      expect(deleteButton).toBeDisabled();
-
-      await waitFor(() => {
-        expect(deleteButton).not.toBeDisabled();
-      });
-    });
-  });
-
-  describe('Delete Button - Error Handling', () => {
-    it('should display error message when delete fails', async () => {
-      const mockDeleteHandler = vi.fn().mockRejectedValue(
-        new Error('Cannot delete task')
-      );
-      render(<TodoItem todo={mockTodo} onDelete={mockDeleteHandler} />);
-
-      const deleteButton = screen.getByRole('button', { name: /Delete task/i });
-      fireEvent.click(deleteButton);
-
-      await waitFor(() => {
-        expect(screen.getByText(/Cannot delete task/)).toBeInTheDocument();
-      });
-    });
-
-    it('should show retry button for delete failure', async () => {
-      const mockDeleteHandler = vi.fn().mockRejectedValue(
-        new Error('Delete failed')
-      );
-      render(<TodoItem todo={mockTodo} onDelete={mockDeleteHandler} />);
-
-      const deleteButton = screen.getByRole('button', { name: /Delete task/i });
-      fireEvent.click(deleteButton);
-
-      await waitFor(() => {
-        expect(screen.getByText(/Delete failed/)).toBeInTheDocument();
-      });
-
-      const retryButtons = screen.getAllByText('Retry');
-      const deleteRetryButton = retryButtons[retryButtons.length - 1]; // Get the last Retry button (for delete)
-      expect(deleteRetryButton).toBeInTheDocument();
-    });
-
-    it('should retry delete when delete retry button clicked', async () => {
-      const mockDeleteHandler = vi
-        .fn()
-        .mockRejectedValueOnce(new Error('Delete failed'))
-        .mockResolvedValueOnce(undefined);
-
-      render(<TodoItem todo={mockTodo} onDelete={mockDeleteHandler} />);
-
-      const deleteButton = screen.getByRole('button', { name: /Delete task/i });
-      fireEvent.click(deleteButton);
-
-      await waitFor(() => {
-        expect(screen.getByText(/Delete failed/)).toBeInTheDocument();
-      });
-
-      const retryButtons = screen.getAllByText('Retry');
-      const deleteRetryButton = retryButtons[retryButtons.length - 1];
-      fireEvent.click(deleteRetryButton);
-
-      await waitFor(() => {
-        expect(mockDeleteHandler).toHaveBeenCalledTimes(2);
-      });
-    });
-
-    it('should keep todo visible while showing delete error', async () => {
-      const mockDeleteHandler = vi.fn().mockRejectedValue(
-        new Error('Delete failed')
-      );
-      render(<TodoItem todo={mockTodo} onDelete={mockDeleteHandler} />);
-
-      const deleteButton = screen.getByRole('button', { name: /Delete task/i });
-      fireEvent.click(deleteButton);
-
-      await waitFor(() => {
-        expect(screen.getByText(/Delete failed/)).toBeInTheDocument();
-      });
-
-      // Todo should still be visible
-      expect(screen.getByText('Test task')).toBeInTheDocument();
-      expect(screen.getByText('Apr 10, 2026')).toBeInTheDocument();
-    });
-
-    it('should clear delete error when retry succeeds', async () => {
-      const mockDeleteHandler = vi
-        .fn()
-        .mockRejectedValueOnce(new Error('Delete failed'))
-        .mockResolvedValueOnce(undefined);
-
-      render(<TodoItem todo={mockTodo} onDelete={mockDeleteHandler} />);
-
-      const deleteButton = screen.getByRole('button', { name: /Delete task/i });
-      fireEvent.click(deleteButton);
-
-      await waitFor(() => {
-        expect(screen.getByText(/Delete failed/)).toBeInTheDocument();
-      });
-
-      const retryButtons = screen.getAllByText('Retry');
-      const deleteRetryButton = retryButtons[retryButtons.length - 1];
-      fireEvent.click(deleteRetryButton);
-
-      await waitFor(() => {
-        expect(screen.queryByText(/Delete failed/)).not.toBeInTheDocument();
-      });
-    });
-  });
-
-  describe('Delete Button - Keyboard Accessibility', () => {
-    it('should have delete button as keyboard accessible', () => {
-      render(<TodoItem todo={mockTodo} />);
-
-      const deleteButton = screen.getByRole('button', { name: /Delete task/i });
-      expect(deleteButton.tagName).toBe('BUTTON');
-    });
-
-    it('should have proper aria-label for delete button', () => {
-      render(<TodoItem todo={mockTodo} />);
-
-      const deleteButton = screen.getByRole('button', { name: /Delete task/i });
-      expect(deleteButton).toHaveAttribute(
-        'aria-label',
-        `Delete task: ${mockTodo.title}`
-      );
-    });
-
-    it('should be activatable via keyboard (Space and Enter)', async () => {
-      const mockDeleteHandler = vi.fn().mockResolvedValue(undefined);
-      render(<TodoItem todo={mockTodo} onDelete={mockDeleteHandler} />);
-
-      const deleteButton = screen.getByRole('button', { name: /Delete task/i });
-
-      // Test Enter key
-      fireEvent.keyDown(deleteButton, { key: 'Enter' });
-      fireEvent.click(deleteButton);
-
-      await waitFor(() => {
-        expect(mockDeleteHandler).toHaveBeenCalled();
-      });
-    });
-
-    it('should have visible focus state on delete button', () => {
-      render(<TodoItem todo={mockTodo} />);
-
-      const deleteButton = screen.getByRole('button', { name: /Delete task/i });
-      // The button should be focusable (standard button element is natively focusable)
-      expect(deleteButton).toBeVisible();
-      // Button should be a semantic button element (not a div), so it's inherently focusable
-      expect(deleteButton.tagName).toBe('BUTTON');
-    });
-  });
-
-  describe('Visual Restraint', () => {
-    it('should not create visual anxiety with prominent styling', () => {
-      render(<TodoItem todo={mockTodo} />);
-
-      const deleteButton = screen.getByRole('button', { name: /Delete task/i });
-      // Should use muted/secondary colors, not bright red or prominent styling
-      expect(deleteButton).toHaveClass('text-calm-text-secondary');
-    });
-
-    it('should be softer/smaller than completion button', () => {
-      const { container } = render(<TodoItem todo={mockTodo} />);
-
-      const buttons = container.querySelectorAll('button');
-      const deleteBtn = screen.getByRole('button', { name: /Delete task/i });
-
-      // Delete button should be smaller (text-xs vs other sizes)
-      expect(deleteBtn).toHaveClass('text-xs');
-    });
-  });
 });

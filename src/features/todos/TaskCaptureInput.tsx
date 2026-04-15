@@ -1,23 +1,26 @@
 'use client';
 
 import { useState, useRef } from 'react';
+import { Todo } from '@prisma/client';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-
-interface TaskCaptureInputProps {
-  onTaskCreated?: () => void;
-}
+import { useMutation } from '@/hooks/useMutation';
+import { ApiResponse } from '@/lib/apiResponse';
 
 /**
  * TaskCaptureInput - Client component for creating new todos
  * Provides calm, focused input interface for task capture
  * Handles validation, loading states, and smooth user feedback
  */
-export function TaskCaptureInput({ onTaskCreated }: TaskCaptureInputProps) {
+export function TaskCaptureInput() {
   const [title, setTitle] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const createTodo = useMutation<ApiResponse<Todo>, { title: string }>({
+    path: 'api/todos',
+    method: 'POST',
+    revalidatePaths: ['api/todos'],
+  });
 
   /**
    * Client-side validation for title
@@ -49,34 +52,25 @@ export function TaskCaptureInput({ onTaskCreated }: TaskCaptureInputProps) {
       return;
     }
 
-    setIsLoading(true);
     setError(null);
 
     try {
-      const response = await fetch('/api/todos', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: title.trim() }),
-      });
+      const result = await createTodo.execute({ title: title.trim() });
 
-      if (!response.ok) {
-        const data = await response.json();
-        const message = data.error?.message || 'Failed to create task';
+      if (!result || 'error' in result) {
+        const message = result?.error?.message ?? 'Failed to create task';
         setError(message);
         return;
       }
 
-      // Success: clear input and notify parent
+      // Success: clear input and restore focus for rapid entry
       setTitle('');
       setError(null);
       inputRef.current?.focus();
-      onTaskCreated?.();
     } catch (err) {
       const message =
         err instanceof Error ? err.message : 'Network error occurred';
       setError(`Error: ${message}`);
-    } finally {
-      setIsLoading(false);
     }
   };
 
@@ -103,7 +97,7 @@ export function TaskCaptureInput({ onTaskCreated }: TaskCaptureInputProps) {
             value={title}
             onChange={handleChange}
             placeholder="Add a new task..."
-            disabled={isLoading}
+            disabled={createTodo.loading}
             maxLength={200}
             errorMessage={error}
             className="min-w-0"
@@ -111,8 +105,8 @@ export function TaskCaptureInput({ onTaskCreated }: TaskCaptureInputProps) {
           <div className="md:pt-7">
             <Button
               type="submit"
-              isLoading={isLoading}
-              disabled={!title.trim()}
+              isLoading={createTodo.loading}
+              disabled={!title.trim() || createTodo.loading}
               loadingLabel="Adding..."
               className="w-full md:w-auto"
             >

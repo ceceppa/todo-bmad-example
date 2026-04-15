@@ -1,19 +1,8 @@
-'use client';
-
-import { Suspense, useRef } from 'react';
+import { Suspense } from 'react';
 import { TodoList } from '@/features/todos/TodoList';
 import { TaskCaptureInput } from '@/features/todos/TaskCaptureInput';
 
 export default function Home() {
-  const refreshCallbackRef = useRef<(() => Promise<void>) | null>(null);
-
-  const handleTaskCreated = async () => {
-    // Call the refresh function registered by TodoListClient
-    if (refreshCallbackRef.current) {
-      await refreshCallbackRef.current();
-    }
-  };
-
   return (
     <main className="flex-1 py-8 px-4 sm:py-12 md:py-16">
       <div className="w-full max-w-2xl mx-auto">
@@ -29,10 +18,10 @@ export default function Home() {
 
         {/* Task capture input - calm form for creating new todos */}
         <div className="mb-8 md:mb-12">
-          <TaskCaptureInput onTaskCreated={handleTaskCreated} />
+          <TaskCaptureInput />
         </div>
 
-        {/* Suspense boundary for server component data fetching */}
+        {/* Suspense boundary for list loading state */}
         <Suspense
           fallback={
             <div className="text-center py-12 text-calm-text-tertiary">
@@ -40,9 +29,7 @@ export default function Home() {
             </div>
           }
         >
-          <TodoList onRefreshNeeded={(refresh) => {
-            refreshCallbackRef.current = refresh;
-          }} />
+          <TodoList />
         </Suspense>
       </div>
     </main>

@@ -1,15 +1,15 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { useSWRConfig } from 'swr';
 import { Todo } from '@prisma/client';
 import { Button } from '@/components/ui/Button';
-import { useFetch } from '@/hooks/useFetch';
+import { useMutation } from '@/hooks/useMutation';
+import { buildApiUrl } from '@/lib/apiClient';
 import { ApiResponse } from '@/lib/apiResponse';
 
 interface TodoItemProps {
   todo: Todo;
-  onDelete?: (id: number) => Promise<void>;
-  onMutationSuccess?: () => Promise<void> | void;
 }
 
 interface TodoPutRequest {
@@ -18,36 +18,69 @@ interface TodoPutRequest {
 
 interface DeleteTodoResponse { success: boolean; id: number }
 
+type TodoListResponse = ApiResponse<Todo[]>;
+type TodoListSuccessResponse = Extract<TodoListResponse, { data: Todo[] }>;
+
+function normalizeTodoListResponse(
+  response?: TodoListResponse
+): TodoListSuccessResponse {
+  if (!response || !('data' in response) || !response.data) {
+    return { data: [] };
+  }
+
+  return response;
+}
+
+function mapTodoListResponse(
+  response: TodoListResponse | undefined,
+  transform: (todos: Todo[]) => Todo[]
+) {
+  const normalizedResponse = normalizeTodoListResponse(response);
+
+  return {
+    data: transform(normalizedResponse.data),
+  } satisfies ApiResponse<Todo[]>;
+}
+
+function replaceTodoInResponse(
+  response: TodoListResponse | undefined,
+  todoId: number,
+  nextTodo: Todo
+) {
+  return mapTodoListResponse(response, (todos) =>
+    todos.map((todo) => (todo.id === todoId ? nextTodo : todo))
+  );
+}
+
+function removeTodoFromResponse(response: TodoListResponse | undefined, todoId: number) {
+  return mapTodoListResponse(response, (todos) =>
+    todos.filter((todo) => todo.id !== todoId)
+  );
+}
+
 /**
  * TodoItem component - Displays a single todo item with Quiet Canvas styling
  * Shows title, completion state, and creation time
  * Supports interactive completion toggling and deletion with optimistic updates
  */
 export function TodoItem({
-  todo: initialTodo,
-  onMutationSuccess,
+  todo,
 }: TodoItemProps) {
-  const [todo, setTodo] = useState(initialTodo);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [isDeleted, setIsDeleted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const { mutate } = useSWRConfig();
+  const todosCacheKey = useMemo(() => buildApiUrl('api/todos'), []);
 
-  const updateTodo = useFetch<ApiResponse<Todo>, TodoPutRequest>({
-    path: `/todos/${todo.id}`,
+  const updateTodo = useMutation<ApiResponse<Todo>, TodoPutRequest>({
+    path: `api/todos/${todo.id}`,
     method: 'PUT',
-    headers: {
-      'Content-Type': 'application/json',
-    },
+    revalidatePaths: ['api/todos'],
   });
 
-  const deleteTodo = useFetch<ApiResponse<DeleteTodoResponse>>({
-    path: `/todos/${todo.id}`,
+  const deleteTodo = useMutation<ApiResponse<DeleteTodoResponse>, void>({
+    path: `api/todos/${todo.id}`,
     method: 'DELETE',
-    headers: {
-      'Content-Type': 'application/json',
-    },
+    revalidatePaths: ['api/todos'],
   });
 
   const formattedDate = new Date(todo.createdAt).toLocaleDateString('en-US', {
@@ -57,91 +90,86 @@ export function TodoItem({
   });
 
   const handleToggleComplete = useCallback(async () => {
-    if (isLoading) return; // Prevent duplicate submissions
+    if (updateTodo.loading) return; // Prevent duplicate submissions
 
-    const previousTodo = todo;
     const newCompletedState = !todo.completed;
+    const optimisticTodo = { ...todo, completed: newCompletedState };
 
     try {
       setError(null);
-      setIsLoading(true);
 
-      // Optimistic update
-      setTodo({ ...todo, completed: newCompletedState });
+      await mutate(
+        todosCacheKey,
+        async (currentResponse?: TodoListResponse) => {
+          const result = await updateTodo.execute({
+            completed: newCompletedState,
+          });
 
-      // Call parent handler if provided
-      const result = await updateTodo.refetch({
-        completed: newCompletedState
-      });
+          if (!result || 'error' in result) {
+            throw new Error(result?.error?.message ?? 'Failed to update task');
+          }
 
-      if (result.error) {
-        throw result.error;
-      }
-
-      if (!result.data || 'error' in result.data) {
-        throw new Error(result.data?.error?.message || 'Failed to update task');
-      }
-
-      setTodo(result.data.data);
-
-      await onMutationSuccess?.();
+          return replaceTodoInResponse(currentResponse, todo.id, result.data);
+        },
+        {
+          optimisticData: (currentResponse?: TodoListResponse) =>
+            replaceTodoInResponse(currentResponse, todo.id, optimisticTodo),
+          rollbackOnError: true,
+          revalidate: false,
+        }
+      );
     } catch (err) {
-      // Revert optimistic update on error
-      setTodo(previousTodo);
       setError(
         err instanceof Error ? err.message : 'Failed to update task. Try again?'
       );
-    } finally {
-      setIsLoading(false);
     }
-  }, [todo, isLoading, onMutationSuccess, updateTodo]);
+  }, [mutate, todo, todosCacheKey, updateTodo]);
 
   const handleRetry = useCallback(() => {
     handleToggleComplete();
   }, [handleToggleComplete]);
 
   const handleDelete = useCallback(async () => {
-    if (isDeleting) return; // Prevent duplicate submissions
+    if (deleteTodo.loading) return; // Prevent duplicate submissions
 
     try {
       setDeleteError(null);
-      setIsDeleting(true);
 
-      const result = await deleteTodo.refetch();
+      await mutate(
+        todosCacheKey,
+        async (currentResponse?: TodoListResponse) => {
+          const result = await deleteTodo.execute();
 
-      if (result.error) {
-        throw result.error;
-      }
+          if (!result || 'error' in result) {
+            throw new Error(result?.error?.message ?? 'Failed to delete task');
+          }
 
-      if (!result.data || 'error' in result.data) {
-        throw new Error(result.data?.error?.message || 'Failed to delete task');
-      }
-
-      setIsDeleted(true);
-      await onMutationSuccess?.();
+          return removeTodoFromResponse(currentResponse, todo.id);
+        },
+        {
+          optimisticData: (currentResponse?: TodoListResponse) =>
+            removeTodoFromResponse(currentResponse, todo.id),
+          rollbackOnError: true,
+          revalidate: false,
+        }
+      );
     } catch (err) {
       setDeleteError(
         err instanceof Error ? err.message : 'Failed to delete task. Try again?'
       );
-    } finally {
-      setIsDeleting(false);
     }
-  }, [todo.id, isDeleting, onMutationSuccess, deleteTodo]);
+  }, [deleteTodo, mutate, todo.id, todosCacheKey]);
 
   const handleDeleteRetry = useCallback(() => {
     handleDelete();
   }, [handleDelete]);
-
-  if (isDeleted) {
-    return null;
-  }
 
   return (
     <div className="flex items-start gap-4 px-4 md:px-6 py-5 md:py-6 border-b border-subtle last:border-b-0 transition-colors hover:bg-surface-alt">
       {/* Completion control - keyboard accessible button */}
       <Button
         onClick={handleToggleComplete}
-        isLoading={isLoading}
+        isLoading={updateTodo.loading}
         variant="tertiary"
         aria-label={`${todo.completed ? 'Mark incomplete' : 'Mark complete'}: ${todo.title}`}
         title={todo.completed ? 'Mark incomplete' : 'Mark complete'}
@@ -169,7 +197,7 @@ export function TodoItem({
         </p>
         <p className="text-sm text-calm-text-tertiary mt-1.5 md:mt-2">
           {formattedDate}
-          {isLoading && <span className="ml-2">updating...</span>}
+          {updateTodo.loading && <span className="ml-2">updating...</span>}
         </p>
 
         {/* Error message with retry option */}
@@ -179,7 +207,7 @@ export function TodoItem({
             <Button
               onClick={handleRetry}
               variant="secondary"
-              disabled={isLoading}
+              disabled={updateTodo.loading}
               className="ml-2 px-3 py-1 min-h-auto text-sm"
             >
               Retry
@@ -194,7 +222,7 @@ export function TodoItem({
             <Button
               onClick={handleDeleteRetry}
               variant="secondary"
-              disabled={isDeleting}
+              disabled={deleteTodo.loading}
               className="ml-2 px-3 py-1 min-h-auto text-sm"
             >
               Retry
@@ -206,8 +234,8 @@ export function TodoItem({
       {/* Delete control - visually restrained, secondary action */}
       <Button
         onClick={handleDelete}
-        isLoading={isDeleting}
-        disabled={deleteError ? false : undefined}
+        isLoading={deleteTodo.loading}
+        disabled={deleteTodo.loading}
         variant="secondary"
         aria-label={`Delete task: ${todo.title}`}
         title="Delete task"

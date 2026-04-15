@@ -1,47 +1,71 @@
 import useSWRMutation from 'swr/mutation';
+import { useSWRConfig } from 'swr';
+import {
+  buildApiUrl,
+  getApiErrorMessage,
+  getDefaultApiHeaders,
+} from '@/lib/apiClient';
 
 type HttpMethod = 'POST' | 'PUT' | 'DELETE' | 'PATCH';
 
 interface UseMutationConfig {
   path: string;
   method?: HttpMethod;
+  revalidatePaths?: string[];
 }
 
-// A specialized fetcher for mutations that accepts extra arguments (the body)
-const mutationFetcher = async (
-  url: string, 
-  { arg }: { arg: { body: any; method: HttpMethod } }
-) => {
-  const response = await fetch(url, {
-    method: arg.method,
-    headers: {
-      'Accept-Version': '1.x',
-      'Content-Type': 'application/json',
-    },
-    body: arg.body ? JSON.stringify(arg.body) : undefined,
-  });
+export function useMutation<ReturnType, BodyType>({
+  path,
+  method = 'POST',
+  revalidatePaths = [],
+}: UseMutationConfig) {
+  const url = buildApiUrl(path);
+  const { mutate } = useSWRConfig();
 
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-  }
+  const mutationFetcher = async (
+    requestUrl: string,
+    { arg }: { arg: { body?: BodyType; method: HttpMethod } }
+  ): Promise<ReturnType> => {
+    const response = await fetch(requestUrl, {
+      method: arg.method,
+      headers: getDefaultApiHeaders(),
+      body: arg.body === undefined ? undefined : JSON.stringify(arg.body),
+    });
 
-  return response.json();
-};
+    let payload: unknown = null;
 
-export function useMutation<ReturnType, BodyType>({ path, method = 'POST' }: UseMutationConfig) {
-  const url = `${process.env.NEXT_PUBLIC_API_URL}/${path}`;
+    const contentType = response.headers.get('content-type') ?? '';
+    if (contentType.includes('application/json')) {
+      payload = await response.json();
+    }
+
+    if (!response.ok) {
+      const apiMessage = getApiErrorMessage(payload);
+      throw new Error(apiMessage ?? `HTTP ${response.status}: ${response.statusText}`);
+    }
+
+    return payload as ReturnType;
+  };
 
   const { trigger, data, error, isMutating } = useSWRMutation<
     ReturnType,
     Error,
     string,
-    { body: BodyType; method: HttpMethod }
+    { body?: BodyType; method: HttpMethod }
   >(url, mutationFetcher);
 
   return {
     data: data ?? null,
     loading: isMutating,
     error: error ?? null,
-    execute: (body: BodyType) => trigger({ body, method }),
+    execute: async (body?: BodyType) => {
+      const result = await trigger({ body, method });
+
+      await Promise.all(
+        revalidatePaths.map((revalidatePath) => mutate(buildApiUrl(revalidatePath)))
+      );
+
+      return result;
+    },
   };
 }

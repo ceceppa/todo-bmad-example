@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Manrope } from 'next/font/google';
+import { SWRProvider } from '@/components/providers/SWRProvider';
 import './globals.css';
 
 const manrope = Manrope({
@@ -21,7 +22,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${manrope.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-canvas-bg text-calm-text">
-        {children}
+        <SWRProvider>{children}</SWRProvider>
       </body>
     </html>
   );
