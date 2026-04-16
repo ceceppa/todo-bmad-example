@@ -1,9 +1,10 @@
-import { forwardRef, useId, type InputHTMLAttributes } from 'react';
+import { forwardRef, useId, type HTMLAttributes, type InputHTMLAttributes } from 'react';
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
   errorMessage?: string | null;
   helperText?: string;
+  helperTextProps?: HTMLAttributes<HTMLParagraphElement>;
   inputClassName?: string;
 }
 
@@ -16,6 +17,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
     label,
     errorMessage,
     helperText,
+    helperTextProps,
     className,
     inputClassName,
     ...inputProps
@@ -47,7 +49,16 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
           .join(' ')}
       />
       {helperText ? (
-        <p id={helperId} className="mt-2 text-xs text-calm-text-secondary">
+        <p
+          {...helperTextProps}
+          id={helperId}
+          className={[
+            'mt-2 text-xs text-calm-text-secondary',
+            helperTextProps?.className,
+          ]
+            .filter(Boolean)
+            .join(' ')}
+        >
           {helperText}
         </p>
       ) : null}

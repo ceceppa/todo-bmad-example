@@ -17,6 +17,7 @@ import { ApiResponse } from '@/lib/apiResponse';
 export function TaskCaptureInput() {
   const [title, setTitle] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const { mutate } = useSWRConfig();
   const todosCacheKey = useMemo(() => buildApiUrl('api/todos'), []);
@@ -51,6 +52,7 @@ export function TaskCaptureInput() {
     const validationError = validateTitle(title);
     if (validationError) {
       setError(validationError);
+      setStatusMessage(null);
       return;
     }
 
@@ -58,6 +60,7 @@ export function TaskCaptureInput() {
 
     try {
       const trimmedTitle = title.trim();
+      setStatusMessage('Adding task...');
 
       // Create an optimistic placeholder for the todo
       const optimisticTodo: Todo = {
@@ -98,11 +101,13 @@ export function TaskCaptureInput() {
       // Success: clear input and restore focus for rapid entry
       setTitle('');
       setError(null);
+      setStatusMessage(`Added task: ${trimmedTitle}.`);
       inputRef.current?.focus();
     } catch (err) {
       const message =
         err instanceof Error ? err.message : 'Network error occurred';
       setError(message);
+      setStatusMessage(null);
     }
   }, [createTodo, mutate, title, todosCacheKey]);
 
@@ -114,6 +119,10 @@ export function TaskCaptureInput() {
     // Clear error when user starts typing again
     if (error) {
       setError(null);
+    }
+
+    if (statusMessage) {
+      setStatusMessage(null);
     }
   };
 
@@ -132,6 +141,7 @@ export function TaskCaptureInput() {
             disabled={createTodo.loading}
             maxLength={200}
             errorMessage={error}
+            helperText={`Characters: ${title.length}/200`}
             className="min-w-0"
           />
           <div className="md:pt-7">
@@ -147,8 +157,14 @@ export function TaskCaptureInput() {
           </div>
         </div>
 
-        <div className="px-1 text-xs text-calm-text-secondary">
-          {title.length}/200
+        <div
+          id="task-capture-status"
+          className="min-h-6 px-1 text-sm text-calm-text-secondary"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          {createTodo.loading ? 'Adding task...' : statusMessage}
         </div>
       </form>
     </div>

@@ -20,9 +20,10 @@
 
   --color-complete-bg: #d4e8df;
   --color-complete-text: #417a5e;
+  --color-complete-text-dark: #1b3f33;
 
   --color-error-bg: #fce8e8;
-  --color-error-text: #a86666;
+  --color-error-text: #7a3f3f;
 
   --color-subtle: #ede9e4;
   --color-calm: #d4d0ca;

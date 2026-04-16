@@ -76,12 +76,12 @@ describe('TaskCaptureInput', () => {
     it('shows character count below input', () => {
         render(<TaskCaptureInput />);
 
-        expect(screen.getByText('0/200')).toBeInTheDocument();
+        expect(screen.getByText('Characters: 0/200')).toBeInTheDocument();
 
         const input = screen.getByRole('textbox');
         fireEvent.change(input, { target: { value: 'Hello' } });
 
-        expect(screen.getByText('5/200')).toBeInTheDocument();
+        expect(screen.getByText('Characters: 5/200')).toBeInTheDocument();
     });
 
     it('disables submit button when input is empty or whitespace only', () => {
@@ -193,6 +193,8 @@ describe('TaskCaptureInput', () => {
         await waitFor(() => {
             expect(input).toHaveValue(''); // Input cleared on success
         });
+
+        expect(screen.getByText('Added task: New task from server.')).toBeInTheDocument();
     });
 
     it('clears input and error on successful creation', async () => {
@@ -211,7 +213,7 @@ describe('TaskCaptureInput', () => {
 
         await waitFor(() => {
             expect(input).toHaveValue('');
-            expect(screen.getByText('0/200')).toBeInTheDocument();
+            expect(screen.getByText('Characters: 0/200')).toBeInTheDocument();
         });
     });
 
@@ -293,6 +295,7 @@ describe('TaskCaptureInput', () => {
         // Input should also be disabled during loading
         const input = screen.getByRole('textbox');
         expect(input).toBeDisabled();
+        expect(screen.getByText('Adding task...')).toBeInTheDocument();
 
         // Reset for other tests
         createMutationState.loading = false;

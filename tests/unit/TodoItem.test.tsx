@@ -52,6 +52,14 @@ const deleteMutationState: MutationState<ApiResponse<{ success: boolean; id: num
     execute: deleteExecuteMock,
 };
 
+function renderTodoItem(todo: Todo) {
+    return render(
+        <ul>
+            <TodoItem todo={todo} />
+        </ul>
+    );
+}
+
 function mockTodoListResponse(todo: Todo): ApiResponse<Todo[]> {
     return { data: [todo] };
 }
@@ -82,10 +90,11 @@ describe('TodoItem', () => {
     });
 
     it('renders task content, date, and action labels', () => {
-        render(<TodoItem todo={mockTodo} />);
+        renderTodoItem(mockTodo);
 
         expect(screen.getByText('Test task')).toBeInTheDocument();
         expect(screen.getByText('Apr 10, 2026')).toBeInTheDocument();
+        expect(screen.getByText('Active')).toBeInTheDocument();
         expect(
             screen.getByRole('button', { name: 'Mark complete: Test task' })
         ).toBeInTheDocument();
@@ -95,13 +104,14 @@ describe('TodoItem', () => {
     });
 
     it('renders the completed state label and strike-through styling', () => {
-        render(<TodoItem todo={completedTodo} />);
+        renderTodoItem(completedTodo);
 
         expect(
             screen.getByRole('button', { name: 'Mark incomplete: Test task' })
         ).toBeInTheDocument();
         expect(screen.getByText('Test task')).toHaveClass('line-through');
-        expect(screen.getByText('Test task')).toHaveClass('text-calm-text-tertiary');
+        expect(screen.getByText('Completed')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Mark incomplete: Test task' })).toHaveAttribute('aria-pressed', 'true');
     });
 
     it('optimistically mutates the SWR todo list cache when toggling completion', async () => {
@@ -126,7 +136,7 @@ describe('TodoItem', () => {
             return updater(currentResponse);
         });
 
-        render(<TodoItem todo={mockTodo} />);
+        renderTodoItem(mockTodo);
 
         fireEvent.click(screen.getByRole('button', { name: 'Mark complete: Test task' }));
 
@@ -142,7 +152,7 @@ describe('TodoItem', () => {
             .mockResolvedValueOnce({ data: { ...mockTodo, completed: true } });
         mutateMock.mockImplementation(async (_key, updater) => updater(mockTodoListResponse(mockTodo)));
 
-        render(<TodoItem todo={mockTodo} />);
+        renderTodoItem(mockTodo);
 
         fireEvent.click(screen.getByRole('button', { name: 'Mark complete: Test task' }));
 
@@ -150,7 +160,9 @@ describe('TodoItem', () => {
             expect(screen.getByText('Network error')).toBeInTheDocument();
         });
 
-        fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+        expect(screen.getByRole('button', { name: 'Retry status update for: Test task' })).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Retry status update for: Test task' }));
 
         await waitFor(() => {
             expect(updateExecuteMock).toHaveBeenCalledTimes(2);
@@ -167,7 +179,7 @@ describe('TodoItem', () => {
         });
         mutateMock.mockImplementation(async (_key, updater) => updater(mockTodoListResponse(mockTodo)));
 
-        render(<TodoItem todo={mockTodo} />);
+        renderTodoItem(mockTodo);
 
         fireEvent.click(screen.getByRole('button', { name: 'Mark complete: Test task' }));
 
@@ -190,7 +202,7 @@ describe('TodoItem', () => {
             return updater(currentResponse);
         });
 
-        render(<TodoItem todo={mockTodo} />);
+        renderTodoItem(mockTodo);
 
         fireEvent.click(screen.getByRole('button', { name: 'Delete task: Test task' }));
 
@@ -204,7 +216,7 @@ describe('TodoItem', () => {
         deleteExecuteMock.mockRejectedValueOnce(new Error('Delete failed'));
         mutateMock.mockImplementation(async (_key, updater) => updater(mockTodoListResponse(mockTodo)));
 
-        render(<TodoItem todo={mockTodo} />);
+        renderTodoItem(mockTodo);
 
         fireEvent.click(screen.getByRole('button', { name: 'Delete task: Test task' }));
 
@@ -212,6 +224,7 @@ describe('TodoItem', () => {
             expect(screen.getByText('Delete failed')).toBeInTheDocument();
         });
 
+        expect(screen.getByRole('button', { name: 'Retry delete for: Test task' })).toBeInTheDocument();
         expect(screen.getByText('Test task')).toBeInTheDocument();
         expect(screen.getByText('Apr 10, 2026')).toBeInTheDocument();
     });
@@ -224,7 +237,7 @@ describe('TodoItem', () => {
         });
         mutateMock.mockImplementation(async (_key, updater) => updater(mockTodoListResponse(mockTodo)));
 
-        render(<TodoItem todo={mockTodo} />);
+        renderTodoItem(mockTodo);
 
         fireEvent.click(screen.getByRole('button', { name: 'Delete task: Test task' }));
 
@@ -237,9 +250,9 @@ describe('TodoItem', () => {
         updateMutationState.loading = true;
         deleteMutationState.loading = true;
 
-        render(<TodoItem todo={mockTodo} />);
+        renderTodoItem(mockTodo);
 
-        expect(screen.getByText('updating...')).toBeInTheDocument();
+        expect(screen.getByText('Updating task: Test task.')).toBeInTheDocument();
         expect(
             screen.getByRole('button', { name: 'Mark complete: Test task' })
         ).toBeDisabled();

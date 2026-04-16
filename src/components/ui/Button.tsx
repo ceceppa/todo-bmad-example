@@ -11,17 +11,17 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-accent-primary text-white hover:bg-accent-primary-hover focus:ring-accent-primary',
+    'bg-accent-primary text-white hover:bg-accent-primary-hover focus-visible:ring-accent-primary',
   secondary:
-    'bg-surface text-calm-text border-2 border-accent-primary hover:bg-surface-alt focus:ring-accent-primary',
+    'bg-surface text-calm-text border-2 border-accent-primary hover:bg-surface-alt focus-visible:ring-accent-primary',
   tertiary:
-    'bg-transparent text-calm-text hover:bg-surface-alt focus:ring-accent-primary',
+    'bg-transparent text-calm-text hover:bg-surface-alt focus-visible:ring-accent-primary',
   destructive:
-    'bg-error-text text-white hover:opacity-90 focus:ring-error-text',
+    'bg-error-text text-white hover:opacity-90 focus-visible:ring-error-text',
 };
 
 const baseButtonClasses =
-  'inline-flex min-h-12 items-center justify-center gap-2 rounded-lg px-6 py-3 font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-offset-4 focus:ring-offset-canvas-bg disabled:cursor-not-allowed disabled:opacity-60';
+  'inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg px-6 py-3 font-medium transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas-bg disabled:cursor-not-allowed disabled:opacity-60';
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   {

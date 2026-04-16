@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { Todo } from '@prisma/client';
 import { TodoItem } from './TodoItem';
 
@@ -13,10 +14,22 @@ interface TodoListClientProps {
  * Orchestrates optimistic updates and server synchronization
  */
 export function TodoListClient({ todos }: TodoListClientProps) {
-  return <>{todos.map((todo) => (
-    <TodoItem
-      key={todo.id}
-      todo={todo}
-    />
-  ))}</>;
+  const [announcement, setAnnouncement] = useState('');
+
+  return (
+    <div>
+      <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {announcement}
+      </p>
+      <ul aria-label="Task list" className="divide-y divide-subtle">
+        {todos.map((todo) => (
+          <TodoItem
+            key={todo.id}
+            todo={todo}
+            onAnnounce={setAnnouncement}
+          />
+        ))}
+      </ul>
+    </div>
+  );
 }

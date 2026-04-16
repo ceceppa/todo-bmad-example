@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useSWRConfig } from 'swr';
 import { Todo } from '@prisma/client';
 import { Button } from '@/components/ui/Button';
@@ -10,6 +10,7 @@ import { ApiResponse } from '@/lib/apiResponse';
 
 interface TodoItemProps {
   todo: Todo;
+  onAnnounce?: (message: string) => void;
 }
 
 interface TodoPutRequest {
@@ -65,9 +66,12 @@ function removeTodoFromResponse(response: TodoListResponse | undefined, todoId: 
  */
 export function TodoItem({
   todo,
+  onAnnounce,
 }: TodoItemProps) {
   const [error, setError] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const rowRef = useRef<HTMLLIElement>(null);
+  const deleteButtonRef = useRef<HTMLButtonElement>(null);
   const { mutate } = useSWRConfig();
   const todosCacheKey = useMemo(() => buildApiUrl('api/todos'), []);
 
@@ -88,6 +92,36 @@ export function TodoItem({
     month: 'short',
     day: 'numeric',
   });
+
+  const actionStatusMessage = updateTodo.loading
+    ? `Updating task: ${todo.title}.`
+    : deleteTodo.loading
+      ? `Deleting task: ${todo.title}.`
+      : null;
+
+  const moveFocusAfterDelete = useCallback(() => {
+    const listElement = rowRef.current?.parentElement;
+    const focusableSelector = '[data-todo-action="toggle"], [data-todo-action="delete"]';
+    const currentIndex = listElement && deleteButtonRef.current
+      ? Array.from(listElement.querySelectorAll<HTMLElement>(focusableSelector)).indexOf(deleteButtonRef.current)
+      : -1;
+
+    requestAnimationFrame(() => {
+      const nextActions = listElement
+        ? Array.from(listElement.querySelectorAll<HTMLElement>(focusableSelector))
+        : [];
+      const nextTarget = currentIndex >= 0
+        ? nextActions[Math.min(currentIndex, nextActions.length - 1)] ?? nextActions[Math.max(currentIndex - 1, 0)]
+        : nextActions[0];
+
+      if (nextTarget) {
+        nextTarget.focus();
+        return;
+      }
+
+      document.getElementById('task-input')?.focus();
+    });
+  }, []);
 
   const handleToggleComplete = useCallback(async () => {
     if (updateTodo.loading) return; // Prevent duplicate submissions
@@ -118,12 +152,16 @@ export function TodoItem({
           revalidate: false,
         }
       );
+
+      onAnnounce?.(
+        `${newCompletedState ? 'Completed' : 'Reopened'} task: ${todo.title}.`
+      );
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Failed to update task. Try again?'
       );
     }
-  }, [mutate, todo, todosCacheKey, updateTodo]);
+  }, [mutate, onAnnounce, todo, todosCacheKey, updateTodo]);
 
   const handleRetry = useCallback(() => {
     handleToggleComplete();
@@ -153,62 +191,90 @@ export function TodoItem({
           revalidate: false,
         }
       );
+
+      moveFocusAfterDelete();
+      onAnnounce?.(`Deleted task: ${todo.title}.`);
     } catch (err) {
       setDeleteError(
         err instanceof Error ? err.message : 'Failed to delete task. Try again?'
       );
     }
-  }, [deleteTodo, mutate, todo.id, todosCacheKey]);
+  }, [deleteTodo, moveFocusAfterDelete, mutate, onAnnounce, todo.id, todo.title, todosCacheKey]);
 
   const handleDeleteRetry = useCallback(() => {
     handleDelete();
   }, [handleDelete]);
 
   return (
-    <div className="flex items-start gap-4 px-4 md:px-6 py-5 md:py-6 border-b border-subtle last:border-b-0 transition-colors hover:bg-surface-alt">
+    <li
+      ref={rowRef}
+      className="flex items-start gap-4 px-4 py-5 transition-colors hover:bg-surface-alt md:px-6 md:py-6"
+    >
       {/* Completion control - keyboard accessible button */}
       <Button
         onClick={handleToggleComplete}
         isLoading={updateTodo.loading}
         variant="tertiary"
+        aria-pressed={todo.completed}
         aria-label={`${todo.completed ? 'Mark incomplete' : 'Mark complete'}: ${todo.title}`}
         title={todo.completed ? 'Mark incomplete' : 'Mark complete'}
-        className="flex-shrink-0 mt-1 p-1 min-h-auto min-w-auto"
+        data-todo-action="toggle"
+        className="mt-1 h-11 w-11 flex-shrink-0 rounded-full p-0"
       >
         {/* Completion indicator - visual treatment beyond color with non-color cues */}
         {todo.completed ? (
-          <div className="w-6 h-6 bg-complete-bg rounded-full border-2 border-complete-text flex items-center justify-center flex-shrink-0">
+          <div className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full border-2 border-complete-text bg-complete-bg">
             <span className="text-complete-text text-sm font-semibold">✓</span>
           </div>
         ) : (
-          <div className="w-6 h-6 bg-white rounded-full border-2 border-accent-primary flex-shrink-0"></div>
+          <div className="h-6 w-6 flex-shrink-0 rounded-full border-2 border-accent-primary bg-white"></div>
         )}
       </Button>
 
       {/* Todo content - generous spacing and hierarchy */}
       <div className="flex-1 min-w-0 py-1">
         <p
-          className={`text-base md:text-lg leading-relaxed transition-all ${todo.completed
-            ? 'text-calm-text-tertiary line-through'
+          className={`text-base leading-relaxed transition-all md:text-lg ${todo.completed
+            ? 'text-complete-text line-through'
             : 'text-calm-text'
             }`}
         >
           {todo.title}
         </p>
-        <p className="text-sm text-calm-text-tertiary mt-1.5 md:mt-2">
-          {formattedDate}
-          {updateTodo.loading && <span className="ml-2">updating...</span>}
+        <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-calm-text-secondary md:mt-2">
+          <span>{formattedDate}</span>
+          <span
+            className={`rounded-full border px-2 py-1 text-xs font-medium ${todo.completed
+              ? 'border-complete-text/50 bg-complete-bg text-[#1b3f33]'
+              : 'border-calm bg-surface text-calm-text'
+              }`}
+          >
+            {todo.completed ? 'Completed' : 'Active'}
+          </span>
+        </div>
+
+        <p
+          className="mt-2 text-sm text-calm-text-secondary"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          {actionStatusMessage}
         </p>
 
         {/* Error message with retry option */}
         {error && (
-          <div className="mt-2 p-2 bg-red-50 border border-red-200 rounded text-sm text-red-700">
+          <div
+            className="mt-2 flex flex-wrap items-center gap-2 rounded-md border border-error-text/20 bg-error-bg px-3 py-2 text-sm text-calm-text"
+            role="alert"
+          >
             <span>{error}</span>
             <Button
               onClick={handleRetry}
               variant="secondary"
               disabled={updateTodo.loading}
-              className="ml-2 px-3 py-1 min-h-auto text-sm"
+              aria-label={`Retry status update for: ${todo.title}`}
+              className="px-3 py-2 text-sm"
             >
               Retry
             </Button>
@@ -217,13 +283,17 @@ export function TodoItem({
 
         {/* Delete error message with retry option */}
         {deleteError && (
-          <div className="mt-2 p-2 bg-red-50 border border-red-200 rounded text-sm text-red-700">
+          <div
+            className="mt-2 flex flex-wrap items-center gap-2 rounded-md border border-error-text/20 bg-error-bg px-3 py-2 text-sm text-calm-text"
+            role="alert"
+          >
             <span>{deleteError}</span>
             <Button
               onClick={handleDeleteRetry}
               variant="secondary"
               disabled={deleteTodo.loading}
-              className="ml-2 px-3 py-1 min-h-auto text-sm"
+              aria-label={`Retry delete for: ${todo.title}`}
+              className="px-3 py-2 text-sm"
             >
               Retry
             </Button>
@@ -233,16 +303,18 @@ export function TodoItem({
 
       {/* Delete control - visually restrained, secondary action */}
       <Button
+        ref={deleteButtonRef}
         onClick={handleDelete}
         isLoading={deleteTodo.loading}
         disabled={deleteTodo.loading}
         variant="secondary"
         aria-label={`Delete task: ${todo.title}`}
         title="Delete task"
-        className="flex-shrink-0 mt-1 px-2 py-1 min-h-auto text-xs text-calm-text-secondary hover:text-red-600"
+        data-todo-action="delete"
+        className="mt-1 h-11 w-11 flex-shrink-0 px-0 py-0 text-lg text-calm-text-secondary hover:text-error-text"
       >
         ×
       </Button>
-    </div>
+    </li>
   );
 }

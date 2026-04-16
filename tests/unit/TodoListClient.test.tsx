@@ -5,7 +5,7 @@ import { TodoListClient } from '@/features/todos/TodoListClient';
 
 vi.mock('@/features/todos/TodoItem', () => ({
     TodoItem: ({ todo }: { todo: Todo }) => (
-        <div data-testid="todo-item">{todo.title}</div>
+        <li data-testid="todo-item">{todo.title}</li>
     ),
 }));
 
@@ -29,6 +29,8 @@ const todos: Todo[] = [
 describe('TodoListClient', () => {
     it('renders one TodoItem per todo in order', () => {
         render(<TodoListClient todos={todos} />);
+
+        expect(screen.getByRole('list', { name: 'Task list' })).toBeInTheDocument();
 
         const items = screen.getAllByTestId('todo-item');
 
