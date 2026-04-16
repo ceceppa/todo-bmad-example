@@ -35,7 +35,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 
 generated: 2026-04-10
-last_updated: 2026-04-13
+last_updated: 2026-04-16
 project: todo-sdd-bmad
 project_key: NOKEY
 tracking_system: file-system
@@ -49,16 +49,16 @@ development_status:
   1-4-add-new-todos-through-calm-task-capture: done
   epic-1-retrospective: optional
 
-  epic-2: in-progress
+  epic-2: done
   2-1-complete-tasks-with-clear-persisted-state: done
   2-2-delete-tasks-without-losing-orientation: done
   2-3-handle-loading-errors-and-retry-for-task-actions: done
-  2-4-strengthen-accessibility-and-state-communication-for-core-actions: ready-for-dev
-  epic-2-retrospective: optional
+  2-4-strengthen-accessibility-and-state-communication-for-core-actions: done
+  epic-2-retrospective: done
 
-  epic-3: backlog
-  3-1-run-the-product-locally-with-a-clear-development-workflow: backlog
-  3-2-add-unit-and-integration-test-coverage-for-the-core-todo-flows: backlog
-  3-3-add-end-to-end-coverage-for-core-user-journeys: backlog
-  3-4-package-the-application-for-reproducible-docker-based-execution: backlog
+  epic-3: in-progress
+  3-1-run-the-product-locally-with-a-clear-development-workflow: review
+  3-2-add-unit-and-integration-test-coverage-for-the-core-todo-flows: ready-for-dev
+  3-3-add-end-to-end-coverage-for-core-user-journeys: ready-for-dev
+  3-4-package-the-application-for-reproducible-docker-based-execution: ready-for-dev
   epic-3-retrospective: optional
