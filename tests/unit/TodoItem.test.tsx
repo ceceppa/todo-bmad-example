@@ -1,14 +1,9 @@
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Todo } from '@prisma/client';
-import { useSWRConfig } from 'swr';
 import { useMutation } from '@/hooks/useMutation';
 import { TodoItem } from '@/features/todos/TodoItem';
 import { ApiResponse } from '@/lib/apiResponse';
-
-vi.mock('swr', () => ({
-    useSWRConfig: vi.fn(),
-}));
 
 vi.mock('@/hooks/useMutation', () => ({
     useMutation: vi.fn(),
@@ -31,10 +26,9 @@ type MutationState<ReturnType, BodyType> = {
     data: ReturnType | null;
     loading: boolean;
     error: Error | null;
-    execute: Mock<(body?: BodyType) => Promise<ReturnType>>;
+    execute: Mock<(body?: BodyType, options?: Record<string, unknown>) => Promise<ReturnType>>;
 };
 
-const mutateMock = vi.fn();
 const updateExecuteMock = vi.fn();
 const deleteExecuteMock = vi.fn();
 
@@ -65,7 +59,6 @@ function mockTodoListResponse(todo: Todo): ApiResponse<Todo[]> {
 }
 
 function setupMutationMocks() {
-    (useSWRConfig as Mock).mockReturnValue({ mutate: mutateMock });
     (useMutation as Mock).mockImplementation(
         ({ method }: { method?: 'PUT' | 'DELETE' | 'POST' | 'PATCH' }) => {
             if (method === 'DELETE') {
@@ -122,27 +115,32 @@ describe('TodoItem', () => {
         };
 
         updateExecuteMock.mockResolvedValue({ data: serverTodo });
-        mutateMock.mockImplementation(async (key, updater, options) => {
-            expect(key).toBe('/api/todos');
-            const currentResponse = mockTodoListResponse(mockTodo);
-            const optimisticResponse = options.optimisticData(currentResponse);
-
-            expect(optimisticResponse).toEqual({
-                data: [{ ...mockTodo, completed: true }],
-            });
-            expect(options.rollbackOnError).toBe(true);
-            expect(options.revalidate).toBe(false);
-
-            return updater(currentResponse);
-        });
 
         renderTodoItem(mockTodo);
 
         fireEvent.click(screen.getByRole('button', { name: 'Mark complete: Test task' }));
 
         await waitFor(() => {
-            expect(updateExecuteMock).toHaveBeenCalledWith({ completed: true });
-            expect(mutateMock).toHaveBeenCalledTimes(1);
+            expect(updateExecuteMock).toHaveBeenCalledTimes(1);
+        });
+
+        expect(updateExecuteMock).toHaveBeenCalledWith(
+            { completed: true },
+            expect.objectContaining({
+                rollbackOnError: true,
+                revalidate: false,
+            })
+        );
+
+        const executeOptions = updateExecuteMock.mock.calls[0][1];
+        const currentResponse = mockTodoListResponse(mockTodo);
+
+        expect(executeOptions.optimisticData(currentResponse)).toEqual({
+            data: [{ ...mockTodo, completed: true }],
+        });
+
+        expect(executeOptions.populateCache({ data: serverTodo }, currentResponse)).toEqual({
+            data: [serverTodo],
         });
     });
 
@@ -150,7 +148,6 @@ describe('TodoItem', () => {
         updateExecuteMock
             .mockRejectedValueOnce(new Error('Network error'))
             .mockResolvedValueOnce({ data: { ...mockTodo, completed: true } });
-        mutateMock.mockImplementation(async (_key, updater) => updater(mockTodoListResponse(mockTodo)));
 
         renderTodoItem(mockTodo);
 
@@ -177,7 +174,6 @@ describe('TodoItem', () => {
                 message: 'Task update rejected',
             },
         });
-        mutateMock.mockImplementation(async (_key, updater) => updater(mockTodoListResponse(mockTodo)));
 
         renderTodoItem(mockTodo);
 
@@ -190,17 +186,6 @@ describe('TodoItem', () => {
 
     it('optimistically removes the todo from the SWR cache when deleting', async () => {
         deleteExecuteMock.mockResolvedValue({ data: { success: true, id: mockTodo.id } });
-        mutateMock.mockImplementation(async (key, updater, options) => {
-            expect(key).toBe('/api/todos');
-            const currentResponse = mockTodoListResponse(mockTodo);
-            const optimisticResponse = options.optimisticData(currentResponse);
-
-            expect(optimisticResponse).toEqual({ data: [] });
-            expect(options.rollbackOnError).toBe(true);
-            expect(options.revalidate).toBe(false);
-
-            return updater(currentResponse);
-        });
 
         renderTodoItem(mockTodo);
 
@@ -208,13 +193,25 @@ describe('TodoItem', () => {
 
         await waitFor(() => {
             expect(deleteExecuteMock).toHaveBeenCalledTimes(1);
-            expect(mutateMock).toHaveBeenCalledTimes(1);
         });
+
+        expect(deleteExecuteMock).toHaveBeenCalledWith(
+            undefined,
+            expect.objectContaining({
+                rollbackOnError: true,
+                revalidate: false,
+            })
+        );
+
+        const executeOptions = deleteExecuteMock.mock.calls[0][1];
+        const currentResponse = mockTodoListResponse(mockTodo);
+
+        expect(executeOptions.optimisticData(currentResponse)).toEqual({ data: [] });
+        expect(executeOptions.populateCache({ data: { success: true, id: mockTodo.id } }, currentResponse)).toEqual({ data: [] });
     });
 
     it('shows a delete error and keeps the row visible', async () => {
         deleteExecuteMock.mockRejectedValueOnce(new Error('Delete failed'));
-        mutateMock.mockImplementation(async (_key, updater) => updater(mockTodoListResponse(mockTodo)));
 
         renderTodoItem(mockTodo);
 
@@ -235,7 +232,6 @@ describe('TodoItem', () => {
                 code: 'DELETE_ERROR',
             },
         });
-        mutateMock.mockImplementation(async (_key, updater) => updater(mockTodoListResponse(mockTodo)));
 
         renderTodoItem(mockTodo);
 

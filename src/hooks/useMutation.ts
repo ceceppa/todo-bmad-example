@@ -10,21 +10,26 @@ type HttpMethod = 'POST' | 'PUT' | 'DELETE' | 'PATCH';
 
 interface UseMutationConfig {
   path: string;
+  cacheKeyPath?: string;
   method?: HttpMethod;
   revalidatePaths?: string[];
 }
 
 export function useMutation<ReturnType, BodyType>({
   path,
+  cacheKeyPath,
   method = 'POST',
   revalidatePaths = [],
 }: UseMutationConfig) {
-  const url = buildApiUrl(path);
+  const requestUrl = buildApiUrl(path);
+  const cacheKey = buildApiUrl(cacheKeyPath ?? path);
   const { mutate } = useSWRConfig();
 
+  type MutationArg = { body?: BodyType; method: HttpMethod };
+
   const mutationFetcher = async (
-    requestUrl: string,
-    { arg }: { arg: { body?: BodyType; method: HttpMethod } }
+    _cacheKey: string,
+    { arg }: { arg: MutationArg }
   ): Promise<ReturnType> => {
     const response = await fetch(requestUrl, {
       method: arg.method,
@@ -51,15 +56,26 @@ export function useMutation<ReturnType, BodyType>({
     ReturnType,
     Error,
     string,
-    { body?: BodyType; method: HttpMethod }
-  >(url, mutationFetcher);
+    MutationArg
+  >(cacheKey, mutationFetcher);
+
+  type ExecuteOptions = {
+    optimisticData?: unknown | ((currentData: unknown) => unknown);
+    populateCache?: boolean | ((result: ReturnType, currentData: unknown) => unknown);
+    rollbackOnError?: boolean;
+    revalidate?: boolean;
+    throwOnError?: boolean;
+  };
 
   return {
     data: data ?? null,
     loading: isMutating,
     error: error ?? null,
-    execute: async (body?: BodyType) => {
-      const result = await trigger({ body, method });
+    execute: async (body?: BodyType, options?: ExecuteOptions) => {
+      const result = await trigger(
+        { body, method },
+        options as Parameters<typeof trigger>[1]
+      );
 
       await Promise.all(
         revalidatePaths.map((revalidatePath) => mutate(buildApiUrl(revalidatePath)))

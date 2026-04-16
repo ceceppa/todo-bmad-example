@@ -42,7 +42,7 @@ describe('TodoListErrorState', () => {
         expect(screen.getByText('Could not load tasks')).toBeInTheDocument();
         expect(screen.getByText('Could not reach the server')).toBeInTheDocument();
 
-        fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Retry loading tasks' }));
 
         expect(window.location.reload).toHaveBeenCalledTimes(1);
     });

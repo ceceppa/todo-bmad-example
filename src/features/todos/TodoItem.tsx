@@ -1,11 +1,9 @@
 'use client';
 
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { useSWRConfig } from 'swr';
+import { useCallback, useRef, useState } from 'react';
 import { Todo } from '@prisma/client';
 import { Button } from '@/components/ui/Button';
 import { useMutation } from '@/hooks/useMutation';
-import { buildApiUrl } from '@/lib/apiClient';
 import { ApiResponse } from '@/lib/apiResponse';
 
 interface TodoItemProps {
@@ -72,19 +70,17 @@ export function TodoItem({
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const rowRef = useRef<HTMLLIElement>(null);
   const deleteButtonRef = useRef<HTMLButtonElement>(null);
-  const { mutate } = useSWRConfig();
-  const todosCacheKey = useMemo(() => buildApiUrl('api/todos'), []);
 
   const updateTodo = useMutation<ApiResponse<Todo>, TodoPutRequest>({
     path: `api/todos/${todo.id}`,
+    cacheKeyPath: 'api/todos',
     method: 'PUT',
-    revalidatePaths: ['api/todos'],
   });
 
   const deleteTodo = useMutation<ApiResponse<DeleteTodoResponse>, void>({
     path: `api/todos/${todo.id}`,
+    cacheKeyPath: 'api/todos',
     method: 'DELETE',
-    revalidatePaths: ['api/todos'],
   });
 
   const formattedDate = new Date(todo.createdAt).toLocaleDateString('en-US', {
@@ -132,26 +128,31 @@ export function TodoItem({
     try {
       setError(null);
 
-      await mutate(
-        todosCacheKey,
-        async (currentResponse?: TodoListResponse) => {
-          const result = await updateTodo.execute({
-            completed: newCompletedState,
-          });
-
-          if (!result || 'error' in result) {
-            throw new Error(result?.error?.message ?? 'Failed to update task');
-          }
-
-          return replaceTodoInResponse(currentResponse, todo.id, result.data);
-        },
+      const result = await updateTodo.execute(
+        { completed: newCompletedState },
         {
           optimisticData: (currentResponse?: TodoListResponse) =>
             replaceTodoInResponse(currentResponse, todo.id, optimisticTodo),
+          populateCache: (
+            updatedResponse: ApiResponse<Todo>,
+            currentData: unknown
+          ) => {
+            const currentResponse = currentData as TodoListResponse | undefined;
+
+            if (!updatedResponse || 'error' in updatedResponse) {
+              throw new Error(updatedResponse?.error?.message ?? 'Failed to update task');
+            }
+
+            return replaceTodoInResponse(currentResponse, todo.id, updatedResponse.data);
+          },
           rollbackOnError: true,
           revalidate: false,
         }
       );
+
+      if (!result || 'error' in result) {
+        throw new Error(result?.error?.message ?? 'Failed to update task');
+      }
 
       onAnnounce?.(
         `${newCompletedState ? 'Completed' : 'Reopened'} task: ${todo.title}.`
@@ -161,7 +162,7 @@ export function TodoItem({
         err instanceof Error ? err.message : 'Failed to update task. Try again?'
       );
     }
-  }, [mutate, onAnnounce, todo, todosCacheKey, updateTodo]);
+  }, [onAnnounce, todo, updateTodo]);
 
   const handleRetry = useCallback(() => {
     handleToggleComplete();
@@ -173,24 +174,31 @@ export function TodoItem({
     try {
       setDeleteError(null);
 
-      await mutate(
-        todosCacheKey,
-        async (currentResponse?: TodoListResponse) => {
-          const result = await deleteTodo.execute();
-
-          if (!result || 'error' in result) {
-            throw new Error(result?.error?.message ?? 'Failed to delete task');
-          }
-
-          return removeTodoFromResponse(currentResponse, todo.id);
-        },
+      const result = await deleteTodo.execute(
+        undefined,
         {
           optimisticData: (currentResponse?: TodoListResponse) =>
             removeTodoFromResponse(currentResponse, todo.id),
+          populateCache: (
+            deletedResponse: ApiResponse<DeleteTodoResponse>,
+            currentData: unknown
+          ) => {
+            const currentResponse = currentData as TodoListResponse | undefined;
+
+            if (!deletedResponse || 'error' in deletedResponse) {
+              throw new Error(deletedResponse?.error?.message ?? 'Failed to delete task');
+            }
+
+            return removeTodoFromResponse(currentResponse, todo.id);
+          },
           rollbackOnError: true,
           revalidate: false,
         }
       );
+
+      if (!result || 'error' in result) {
+        throw new Error(result?.error?.message ?? 'Failed to delete task');
+      }
 
       moveFocusAfterDelete();
       onAnnounce?.(`Deleted task: ${todo.title}.`);
@@ -199,7 +207,7 @@ export function TodoItem({
         err instanceof Error ? err.message : 'Failed to delete task. Try again?'
       );
     }
-  }, [deleteTodo, moveFocusAfterDelete, mutate, onAnnounce, todo.id, todo.title, todosCacheKey]);
+  }, [deleteTodo, moveFocusAfterDelete, onAnnounce, todo.id, todo.title]);
 
   const handleDeleteRetry = useCallback(() => {
     handleDelete();

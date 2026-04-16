@@ -43,10 +43,14 @@ describe('useMutation', () => {
 
         const response = await result.current.execute({ title: 'Write tests' });
 
-        expect(triggerMock).toHaveBeenCalledWith({
-            body: { title: 'Write tests' },
-            method: 'POST',
-        });
+        expect(mockedUseSWRMutation).toHaveBeenCalledWith('/todos', expect.any(Function));
+        expect(triggerMock).toHaveBeenCalledWith(
+            {
+                body: { title: 'Write tests' },
+                method: 'POST',
+            },
+            undefined
+        );
 
         expect(mutateMock).toHaveBeenNthCalledWith(1, '/api/todos');
         expect(mutateMock).toHaveBeenNthCalledWith(2, '/todos/stats');
