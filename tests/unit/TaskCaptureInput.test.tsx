@@ -237,6 +237,48 @@ describe('TaskCaptureInput', () => {
         expect(input).toHaveValue('Failing task');
     });
 
+    it('shows API envelope error message when create returns an error response', async () => {
+        createExecuteMock.mockResolvedValue({
+            error: {
+                code: 'CREATE_ERROR',
+                message: 'Task could not be created',
+            },
+        });
+        mutateMock.mockImplementation(async (_key, updater) => updater(mockTodoListResponse([])));
+
+        render(<TaskCaptureInput />);
+
+        const input = screen.getByRole('textbox');
+        fireEvent.change(input, { target: { value: 'Problematic task' } });
+
+        const form = screen.getByRole('button', { name: 'Add' }).closest('form')!;
+        fireEvent.submit(form);
+
+        await waitFor(() => {
+            expect(screen.getByText('Task could not be created')).toBeInTheDocument();
+        });
+
+        expect(input).toHaveValue('Problematic task');
+    });
+
+    it('falls back to network error message when a non-Error is thrown', async () => {
+        mutateMock.mockRejectedValueOnce('timeout');
+
+        render(<TaskCaptureInput />);
+
+        const input = screen.getByRole('textbox');
+        fireEvent.change(input, { target: { value: 'Task with network issue' } });
+
+        const form = screen.getByRole('button', { name: 'Add' }).closest('form')!;
+        fireEvent.submit(form);
+
+        await waitFor(() => {
+            expect(screen.getByText('Network error occurred')).toBeInTheDocument();
+        });
+
+        expect(input).toHaveValue('Task with network issue');
+    });
+
     it('shows loading state during creation', () => {
         // Set up mutation state to simulate loading
         createMutationState.loading = true;

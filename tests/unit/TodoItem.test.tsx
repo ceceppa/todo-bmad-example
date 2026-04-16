@@ -158,6 +158,24 @@ describe('TodoItem', () => {
         });
     });
 
+    it('shows update error message from API envelope response', async () => {
+        updateExecuteMock.mockResolvedValue({
+            error: {
+                code: 'UPDATE_ERROR',
+                message: 'Task update rejected',
+            },
+        });
+        mutateMock.mockImplementation(async (_key, updater) => updater(mockTodoListResponse(mockTodo)));
+
+        render(<TodoItem todo={mockTodo} />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Mark complete: Test task' }));
+
+        await waitFor(() => {
+            expect(screen.getByText('Task update rejected')).toBeInTheDocument();
+        });
+    });
+
     it('optimistically removes the todo from the SWR cache when deleting', async () => {
         deleteExecuteMock.mockResolvedValue({ data: { success: true, id: mockTodo.id } });
         mutateMock.mockImplementation(async (key, updater, options) => {
@@ -196,6 +214,23 @@ describe('TodoItem', () => {
 
         expect(screen.getByText('Test task')).toBeInTheDocument();
         expect(screen.getByText('Apr 10, 2026')).toBeInTheDocument();
+    });
+
+    it('falls back to default delete error when API error message is missing', async () => {
+        deleteExecuteMock.mockResolvedValue({
+            error: {
+                code: 'DELETE_ERROR',
+            },
+        });
+        mutateMock.mockImplementation(async (_key, updater) => updater(mockTodoListResponse(mockTodo)));
+
+        render(<TodoItem todo={mockTodo} />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Delete task: Test task' }));
+
+        await waitFor(() => {
+            expect(screen.getByText('Failed to delete task')).toBeInTheDocument();
+        });
     });
 
     it('reflects loading states from mutation hooks', () => {
