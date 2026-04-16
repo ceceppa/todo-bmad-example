@@ -1,10 +1,12 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { useSWRConfig } from 'swr';
 import { Todo } from '@prisma/client';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useMutation } from '@/hooks/useMutation';
+import { buildApiUrl } from '@/lib/apiClient';
 import { ApiResponse } from '@/lib/apiResponse';
 
 /**
@@ -16,6 +18,9 @@ export function TaskCaptureInput() {
   const [title, setTitle] = useState('');
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const { mutate } = useSWRConfig();
+  const todosCacheKey = useMemo(() => buildApiUrl('api/todos'), []);
+
   const createTodo = useMutation<ApiResponse<Todo>, { title: string }>({
     path: 'api/todos',
     method: 'POST',
@@ -23,29 +28,26 @@ export function TaskCaptureInput() {
   });
 
   /**
-   * Client-side validation for title
-   */
-  const validateTitle = (value: string): string | null => {
-    const trimmed = value.trim();
-
-    if (!trimmed) {
-      return 'Task title cannot be empty';
-    }
-
-    if (trimmed.length > 200) {
-      return 'Task title must be 200 characters or less';
-    }
-
-    return null;
-  };
-
-  /**
    * Handle form submission
    */
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
 
     // Client-side validation
+    const validateTitle = (value: string): string | null => {
+      const trimmed = value.trim();
+
+      if (!trimmed) {
+        return 'Task title cannot be empty';
+      }
+
+      if (trimmed.length > 200) {
+        return 'Task title must be 200 characters or less';
+      }
+
+      return null;
+    };
+
     const validationError = validateTitle(title);
     if (validationError) {
       setError(validationError);
@@ -55,13 +57,43 @@ export function TaskCaptureInput() {
     setError(null);
 
     try {
-      const result = await createTodo.execute({ title: title.trim() });
+      const trimmedTitle = title.trim();
 
-      if (!result || 'error' in result) {
-        const message = result?.error?.message ?? 'Failed to create task';
-        setError(message);
-        return;
-      }
+      // Create an optimistic placeholder for the todo
+      const optimisticTodo: Todo = {
+        id: -1, // Temporary ID
+        title: trimmedTitle,
+        completed: false,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+
+      await mutate(
+        todosCacheKey,
+        async (currentResponse?: ApiResponse<Todo[]> | undefined) => {
+          const result = await createTodo.execute({ title: trimmedTitle });
+
+          if (!result || 'error' in result) {
+            throw new Error(result?.error?.message ?? 'Failed to create task');
+          }
+
+          // Replace optimistic ID with server ID
+          const todos = currentResponse?.data ?? [];
+          return {
+            data: [
+              ...todos.filter((todo) => todo.id !== -1),
+              result.data,
+            ],
+          } satisfies ApiResponse<Todo[]>;
+        },
+        {
+          optimisticData: (currentResponse?: ApiResponse<Todo[]> | undefined) => ({
+            data: [...(currentResponse?.data ?? []), optimisticTodo],
+          }),
+          rollbackOnError: true,
+          revalidate: false,
+        }
+      );
 
       // Success: clear input and restore focus for rapid entry
       setTitle('');
@@ -70,9 +102,9 @@ export function TaskCaptureInput() {
     } catch (err) {
       const message =
         err instanceof Error ? err.message : 'Network error occurred';
-      setError(`Error: ${message}`);
+      setError(message);
     }
-  };
+  }, [createTodo, mutate, title, todosCacheKey]);
 
   /**
    * Handle input change

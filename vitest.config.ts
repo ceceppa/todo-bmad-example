@@ -8,6 +8,18 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./tests/setup.ts'],
+    coverage: {
+      exclude: [
+        'eslint.config.mjs',
+        'next-env.d.ts',
+        'vitest.config.ts',
+        'next.config.ts',
+        'postcss.config.mjs',
+        'tailwind.config.ts',
+        '.next/**',
+        'node_modules/**',
+      ],
+    },
   },
   resolve: {
     alias: {
