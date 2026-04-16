@@ -58,7 +58,7 @@ development_status:
 
   epic-3: in-progress
   3-1-run-the-product-locally-with-a-clear-development-workflow: review
-  3-2-add-unit-and-integration-test-coverage-for-the-core-todo-flows: ready-for-dev
+  3-2-add-unit-and-integration-test-coverage-for-the-core-todo-flows: review
   3-3-add-end-to-end-coverage-for-core-user-journeys: ready-for-dev
   3-4-package-the-application-for-reproducible-docker-based-execution: ready-for-dev
   epic-3-retrospective: optional

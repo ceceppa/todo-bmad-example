@@ -6,20 +6,89 @@ import { prisma } from '@/lib/prisma';
  * Unit tests for todoRepository
  */
 describe('todoRepository', () => {
+  describe('create()', () => {
+    test('should create todo with title and default incomplete state', async () => {
+      const created = await todoRepository.create({ title: 'Repository create test' });
+
+      expect(created.id).toBeTypeOf('number');
+      expect(created.title).toBe('Repository create test');
+      expect(created.completed).toBe(false);
+
+      await prisma.todo.delete({ where: { id: created.id } });
+    });
+  });
+
+  describe('findById()', () => {
+    test('should return todo when id exists', async () => {
+      const created = await prisma.todo.create({
+        data: {
+          title: 'Repository findById test',
+          completed: false,
+        },
+      });
+
+      const found = await todoRepository.findById(created.id);
+
+      expect(found).not.toBeNull();
+      expect(found?.id).toBe(created.id);
+      expect(found?.title).toBe('Repository findById test');
+
+      await prisma.todo.delete({ where: { id: created.id } });
+    });
+
+    test('should return null when id does not exist', async () => {
+      const found = await todoRepository.findById(999999);
+      expect(found).toBeNull();
+    });
+  });
+
+  describe('update()', () => {
+    test('should update completed state for an existing todo', async () => {
+      const created = await prisma.todo.create({
+        data: {
+          title: 'Repository update test',
+          completed: false,
+        },
+      });
+
+      const updated = await todoRepository.update(created.id, { completed: true });
+      expect(updated.completed).toBe(true);
+
+      const persisted = await prisma.todo.findUnique({ where: { id: created.id } });
+      expect(persisted?.completed).toBe(true);
+
+      await prisma.todo.delete({ where: { id: created.id } });
+    });
+
+    test('should preserve title when updating only completion state', async () => {
+      const created = await prisma.todo.create({
+        data: {
+          title: 'Stable title',
+          completed: false,
+        },
+      });
+
+      const updated = await todoRepository.update(created.id, { completed: true });
+      expect(updated.title).toBe('Stable title');
+
+      await prisma.todo.delete({ where: { id: created.id } });
+    });
+  });
+
   describe('findAll()', () => {
     test('should return an array when no todos exist', async () => {
       // Mock prisma to return empty array
       const result = await todoRepository.findAll();
-      
+
       expect(Array.isArray(result)).toBe(true);
     });
 
     test('should return todos ordered by creation date', async () => {
       const result = await todoRepository.findAll();
-      
+
       // Check that result is an array
       expect(Array.isArray(result)).toBe(true);
-      
+
       // If there are items, check that they're ordered
       if (result.length > 1) {
         for (let i = 0; i < result.length - 1; i++) {
@@ -32,9 +101,9 @@ describe('todoRepository', () => {
 
     test('should include all required todo fields', async () => {
       const result = await todoRepository.findAll();
-      
+
       expect(Array.isArray(result)).toBe(true);
-      
+
       if (result.length > 0) {
         const todo = result[0];
         expect(todo).toHaveProperty('id');
@@ -96,7 +165,7 @@ describe('todoRepository', () => {
       });
 
       const deleted = await todoRepository.deleteTodo(newTodo.id);
-      
+
       expect(deleted).toBeDefined();
       expect(deleted.id).toBe(newTodo.id);
       expect(deleted.title).toBe('Todo with data');
@@ -105,7 +174,7 @@ describe('todoRepository', () => {
 
     test('should throw error for non-existent todo', async () => {
       const nonExistentId = 999999;
-      
+
       await expect(
         todoRepository.deleteTodo(nonExistentId)
       ).rejects.toThrow();
