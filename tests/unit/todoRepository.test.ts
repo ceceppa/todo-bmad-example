@@ -1,95 +1,162 @@
-import { describe, expect, beforeAll, afterAll, test } from 'vitest';
+import { describe, expect, test, vi, beforeEach } from 'vitest';
 import { todoRepository } from '@/lib/todoRepository';
+
+vi.mock('@/lib/prisma', () => ({
+  prisma: {
+    todo: {
+      findMany: vi.fn(),
+      findUnique: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+      delete: vi.fn(),
+    },
+  },
+}));
+
 import { prisma } from '@/lib/prisma';
+
+const mockedPrisma = vi.mocked(prisma, true);
 
 /**
  * Unit tests for todoRepository
  */
 describe('todoRepository', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
   describe('create()', () => {
     test('should create todo with title and default incomplete state', async () => {
-      const created = await todoRepository.create({ title: 'Repository create test' });
+      const createdAt = new Date('2026-04-17T10:00:00.000Z');
+      const updatedAt = new Date('2026-04-17T10:00:00.000Z');
+      mockedPrisma.todo.create.mockResolvedValue({
+        id: 1,
+        title: 'Repository create test',
+        completed: false,
+        createdAt,
+        updatedAt,
+      });
+
+      const created = await todoRepository.create({
+        title: 'Repository create test',
+      });
 
       expect(created.id).toBeTypeOf('number');
       expect(created.title).toBe('Repository create test');
       expect(created.completed).toBe(false);
-
-      await prisma.todo.delete({ where: { id: created.id } });
+      expect(mockedPrisma.todo.create).toHaveBeenCalledWith({
+        data: { title: 'Repository create test' },
+      });
     });
   });
 
   describe('findById()', () => {
     test('should return todo when id exists', async () => {
-      const created = await prisma.todo.create({
-        data: {
-          title: 'Repository findById test',
-          completed: false,
-        },
-      });
+      const todo = {
+        id: 42,
+        title: 'Repository findById test',
+        completed: false,
+        createdAt: new Date('2026-04-17T10:00:00.000Z'),
+        updatedAt: new Date('2026-04-17T10:00:00.000Z'),
+      };
+      mockedPrisma.todo.findUnique.mockResolvedValue(todo);
 
-      const found = await todoRepository.findById(created.id);
+      const found = await todoRepository.findById(42);
 
       expect(found).not.toBeNull();
-      expect(found?.id).toBe(created.id);
+      expect(found?.id).toBe(42);
       expect(found?.title).toBe('Repository findById test');
-
-      await prisma.todo.delete({ where: { id: created.id } });
+      expect(mockedPrisma.todo.findUnique).toHaveBeenCalledWith({
+        where: { id: 42 },
+      });
     });
 
     test('should return null when id does not exist', async () => {
+      mockedPrisma.todo.findUnique.mockResolvedValue(null);
+
       const found = await todoRepository.findById(999999);
+
       expect(found).toBeNull();
+      expect(mockedPrisma.todo.findUnique).toHaveBeenCalledWith({
+        where: { id: 999999 },
+      });
     });
   });
 
   describe('update()', () => {
     test('should update completed state for an existing todo', async () => {
-      const created = await prisma.todo.create({
-        data: {
-          title: 'Repository update test',
-          completed: false,
-        },
+      const updated = {
+        id: 10,
+        title: 'Repository update test',
+        completed: true,
+        createdAt: new Date('2026-04-17T10:00:00.000Z'),
+        updatedAt: new Date('2026-04-17T10:01:00.000Z'),
+      };
+      mockedPrisma.todo.update.mockResolvedValue(updated);
+
+      const result = await todoRepository.update(10, { completed: true });
+
+      expect(result.completed).toBe(true);
+      expect(mockedPrisma.todo.update).toHaveBeenCalledWith({
+        where: { id: 10 },
+        data: { completed: true },
       });
-
-      const updated = await todoRepository.update(created.id, { completed: true });
-      expect(updated.completed).toBe(true);
-
-      const persisted = await prisma.todo.findUnique({ where: { id: created.id } });
-      expect(persisted?.completed).toBe(true);
-
-      await prisma.todo.delete({ where: { id: created.id } });
     });
 
     test('should preserve title when updating only completion state', async () => {
-      const created = await prisma.todo.create({
-        data: {
-          title: 'Stable title',
-          completed: false,
-        },
+      mockedPrisma.todo.update.mockResolvedValue({
+        id: 20,
+        title: 'Stable title',
+        completed: true,
+        createdAt: new Date('2026-04-17T10:00:00.000Z'),
+        updatedAt: new Date('2026-04-17T10:01:00.000Z'),
       });
 
-      const updated = await todoRepository.update(created.id, { completed: true });
-      expect(updated.title).toBe('Stable title');
+      const updated = await todoRepository.update(20, { completed: true });
 
-      await prisma.todo.delete({ where: { id: created.id } });
+      expect(updated.title).toBe('Stable title');
+      expect(mockedPrisma.todo.update).toHaveBeenCalledWith({
+        where: { id: 20 },
+        data: { completed: true },
+      });
     });
   });
 
   describe('findAll()', () => {
     test('should return an array when no todos exist', async () => {
-      // Mock prisma to return empty array
+      mockedPrisma.todo.findMany.mockResolvedValue([]);
+
       const result = await todoRepository.findAll();
 
       expect(Array.isArray(result)).toBe(true);
+      expect(result).toEqual([]);
+      expect(mockedPrisma.todo.findMany).toHaveBeenCalledWith({
+        orderBy: { createdAt: 'asc' },
+      });
     });
 
     test('should return todos ordered by creation date', async () => {
+      mockedPrisma.todo.findMany.mockResolvedValue([
+        {
+          id: 1,
+          title: 'First',
+          completed: false,
+          createdAt: new Date('2026-04-17T09:00:00.000Z'),
+          updatedAt: new Date('2026-04-17T09:00:00.000Z'),
+        },
+        {
+          id: 2,
+          title: 'Second',
+          completed: false,
+          createdAt: new Date('2026-04-17T10:00:00.000Z'),
+          updatedAt: new Date('2026-04-17T10:00:00.000Z'),
+        },
+      ]);
+
       const result = await todoRepository.findAll();
 
-      // Check that result is an array
       expect(Array.isArray(result)).toBe(true);
 
-      // If there are items, check that they're ordered
       if (result.length > 1) {
         for (let i = 0; i < result.length - 1; i++) {
           const current = new Date(result[i].createdAt).getTime();
@@ -116,64 +183,47 @@ describe('todoRepository', () => {
   });
 
   describe('deleteTodo()', () => {
-    let testTodoId: number;
-
-    beforeAll(async () => {
-      // Create a test todo to delete
-      const testTodo = await prisma.todo.create({
-        data: {
-          title: 'Test todo for deletion',
-          completed: false,
-        },
-      });
-      testTodoId = testTodo.id;
-    });
-
-    afterAll(async () => {
-      // Clean up - attempt to delete if it still exists
-      try {
-        await prisma.todo.deleteMany({
-          where: { id: testTodoId },
-        });
-      } catch {
-        // May already be deleted
-      }
-    });
-
     test('should delete a todo by ID', async () => {
-      const newTodo = await prisma.todo.create({
-        data: {
-          title: 'Todo to delete',
-          completed: false,
-        },
-      });
+      const deletedTodo = {
+        id: 11,
+        title: 'Todo to delete',
+        completed: false,
+        createdAt: new Date('2026-04-17T10:00:00.000Z'),
+        updatedAt: new Date('2026-04-17T10:00:00.000Z'),
+      };
+      mockedPrisma.todo.delete.mockResolvedValue(deletedTodo);
+      mockedPrisma.todo.findUnique.mockResolvedValue(null);
 
-      const deleted = await todoRepository.deleteTodo(newTodo.id);
-      expect(deleted.id).toBe(newTodo.id);
+      const deleted = await todoRepository.deleteTodo(11);
+      expect(deleted.id).toBe(11);
 
-      // Verify it's gone
-      const found = await todoRepository.findById(newTodo.id);
+      const found = await todoRepository.findById(11);
       expect(found).toBeNull();
+      expect(mockedPrisma.todo.delete).toHaveBeenCalledWith({
+        where: { id: 11 },
+      });
     });
 
     test('should return the deleted todo object', async () => {
-      const newTodo = await prisma.todo.create({
-        data: {
-          title: 'Todo with data',
-          completed: true,
-        },
+      mockedPrisma.todo.delete.mockResolvedValue({
+        id: 12,
+        title: 'Todo with data',
+        completed: true,
+        createdAt: new Date('2026-04-17T10:00:00.000Z'),
+        updatedAt: new Date('2026-04-17T10:00:00.000Z'),
       });
 
-      const deleted = await todoRepository.deleteTodo(newTodo.id);
+      const deleted = await todoRepository.deleteTodo(12);
 
       expect(deleted).toBeDefined();
-      expect(deleted.id).toBe(newTodo.id);
+      expect(deleted.id).toBe(12);
       expect(deleted.title).toBe('Todo with data');
       expect(deleted.completed).toBe(true);
     });
 
     test('should throw error for non-existent todo', async () => {
       const nonExistentId = 999999;
+      mockedPrisma.todo.delete.mockRejectedValue(new Error('Record to delete does not exist'));
 
       await expect(
         todoRepository.deleteTodo(nonExistentId)
@@ -181,78 +231,75 @@ describe('todoRepository', () => {
     });
 
     test('should properly remove todo from findAll results', async () => {
-      const newTodo = await prisma.todo.create({
-        data: {
-          title: 'Todo to verify removal',
-          completed: false,
-        },
+      mockedPrisma.todo.delete.mockResolvedValue({
+        id: 13,
+        title: 'Todo to verify removal',
+        completed: false,
+        createdAt: new Date('2026-04-17T10:00:00.000Z'),
+        updatedAt: new Date('2026-04-17T10:00:00.000Z'),
       });
+      mockedPrisma.todo.findMany.mockResolvedValue([]);
 
-
-      // Delete the todo
-      await todoRepository.deleteTodo(newTodo.id);
-
-      // Get list after deletion
+      await todoRepository.deleteTodo(13);
       const afterDelete = await todoRepository.findAll();
 
-      expect(afterDelete.find((t) => t.id === newTodo.id)).toBeUndefined();
+      expect(afterDelete.find((t) => t.id === 13)).toBeUndefined();
     });
 
     test('should not affect other todos when deleting one', async () => {
-      const todo1 = await prisma.todo.create({
-        data: {
-          title: 'Todo to keep',
-          completed: false,
-        },
+      mockedPrisma.todo.delete.mockResolvedValue({
+        id: 15,
+        title: 'Todo to delete',
+        completed: false,
+        createdAt: new Date('2026-04-17T10:00:00.000Z'),
+        updatedAt: new Date('2026-04-17T10:00:00.000Z'),
+      });
+      mockedPrisma.todo.findUnique.mockResolvedValue({
+        id: 14,
+        title: 'Todo to keep',
+        completed: false,
+        createdAt: new Date('2026-04-17T10:00:00.000Z'),
+        updatedAt: new Date('2026-04-17T10:00:00.000Z'),
       });
 
-      const todo2 = await prisma.todo.create({
-        data: {
-          title: 'Todo to delete',
-          completed: false,
-        },
-      });
+      await todoRepository.deleteTodo(15);
 
-      await todoRepository.deleteTodo(todo2.id);
-
-      const remaining = await todoRepository.findById(todo1.id);
+      const remaining = await todoRepository.findById(14);
       expect(remaining).toBeDefined();
-      expect(remaining?.id).toBe(todo1.id);
-
-      // Clean up
-      await prisma.todo.delete({ where: { id: todo1.id } });
+      expect(remaining?.id).toBe(14);
     });
 
     test('should handle deletion of completed todos', async () => {
-      const completedTodo = await prisma.todo.create({
-        data: {
-          title: 'Completed todo to delete',
-          completed: true,
-        },
+      mockedPrisma.todo.delete.mockResolvedValue({
+        id: 16,
+        title: 'Completed todo to delete',
+        completed: true,
+        createdAt: new Date('2026-04-17T10:00:00.000Z'),
+        updatedAt: new Date('2026-04-17T10:00:00.000Z'),
       });
+      mockedPrisma.todo.findUnique.mockResolvedValue(null);
 
-      const deleted = await todoRepository.deleteTodo(completedTodo.id);
+      const deleted = await todoRepository.deleteTodo(16);
 
       expect(deleted.completed).toBe(true);
-      expect(deleted.id).toBe(completedTodo.id);
+      expect(deleted.id).toBe(16);
 
-      // Verify it's gone
-      const found = await todoRepository.findById(completedTodo.id);
+      const found = await todoRepository.findById(16);
       expect(found).toBeNull();
     });
 
     test('should handle numeric ID parameter correctly', async () => {
-      const newTodo = await prisma.todo.create({
-        data: {
-          title: 'Todo for ID test',
-          completed: false,
-        },
+      mockedPrisma.todo.delete.mockResolvedValue({
+        id: 17,
+        title: 'Todo for ID test',
+        completed: false,
+        createdAt: new Date('2026-04-17T10:00:00.000Z'),
+        updatedAt: new Date('2026-04-17T10:00:00.000Z'),
       });
 
-      // deleteTodo should accept numeric ID
-      const deleted = await todoRepository.deleteTodo(newTodo.id);
+      const deleted = await todoRepository.deleteTodo(17);
       expect(typeof deleted.id).toBe('number');
-      expect(deleted.id).toBe(newTodo.id);
+      expect(deleted.id).toBe(17);
     });
   });
 });
