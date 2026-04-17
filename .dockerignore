@@ -1,0 +1,12 @@
+node_modules
+.next
+coverage
+playwright-report
+test-results
+.git
+.gitignore
+_bmad-output
+_bmad
+.env.local
+.env
+prisma/dev.db

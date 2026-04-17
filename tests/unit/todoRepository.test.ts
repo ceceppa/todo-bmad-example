@@ -188,16 +188,12 @@ describe('todoRepository', () => {
         },
       });
 
-      // Get list before deletion
-      const beforeDelete = await todoRepository.findAll();
-      const beforeCount = beforeDelete.length;
 
       // Delete the todo
       await todoRepository.deleteTodo(newTodo.id);
 
       // Get list after deletion
       const afterDelete = await todoRepository.findAll();
-      const afterCount = afterDelete.length;
 
       expect(afterDelete.find((t) => t.id === newTodo.id)).toBeUndefined();
     });

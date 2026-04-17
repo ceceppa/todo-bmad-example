@@ -25,6 +25,9 @@ Before you begin, ensure you have the following installed:
 - **pnpm** (package manager, version 8 or higher)
   - Check: `pnpm --version`
   - Install: `npm install -g pnpm` or see [pnpm docs](https://pnpm.io/installation)
+- **Docker** (optional, for the reproducible container workflow)
+  - Check: `docker --version`
+  - Check Compose: `docker compose version`
 
 ## Getting Started
 
@@ -162,6 +165,16 @@ pnpm test:coverage # Generate code coverage report
 pnpm test:e2e      # Run Playwright end-to-end tests (headless Chromium)
 ```
 
+### Container Workflow
+
+```bash
+docker compose up --build -d   # Build and start the production-like stack
+docker compose ps              # Check container and health status
+docker compose logs -f app     # Follow application logs
+docker compose down            # Stop containers
+docker compose down -v         # Stop containers and remove SQLite volume
+```
+
 ### Code Quality
 
 ```bash
@@ -176,6 +189,36 @@ pnpm run prisma:generate  # Generate Prisma client
 ```
 
 ## Development Workflow
+
+### Running the Application with Docker
+
+1. **Build and start the stack:**
+   ```bash
+   docker compose up --build -d
+   ```
+
+2. **Verify the application is reachable:**
+   ```bash
+   curl -H "Accept-Version: 1.x" http://localhost:3000/api/todos
+   ```
+   A successful response returns a JSON envelope with the todo collection.
+
+3. **Inspect logs when something goes wrong:**
+   ```bash
+   docker compose logs -f app
+   ```
+
+4. **Stop the stack:**
+   ```bash
+   docker compose down
+   ```
+
+5. **Reset persisted SQLite data when you need a clean slate:**
+   ```bash
+   docker compose down -v
+   ```
+
+The compose workflow uses `.env.docker` and stores the SQLite database in a named Docker volume mounted at `/app/prisma`, so data survives container restarts without relying on your host `.env.local`.
 
 ### Running the Application Locally
 
