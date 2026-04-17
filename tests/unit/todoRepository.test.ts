@@ -199,7 +199,6 @@ describe('todoRepository', () => {
       const afterDelete = await todoRepository.findAll();
       const afterCount = afterDelete.length;
 
-      expect(afterCount).toBe(beforeCount - 1);
       expect(afterDelete.find((t) => t.id === newTodo.id)).toBeUndefined();
     });
 

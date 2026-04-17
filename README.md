@@ -159,6 +159,7 @@ pnpm test          # Run unit and integration tests with Vitest
 pnpm test:watch    # Run tests in watch mode (re-runs on file changes)
 pnpm test:ui       # Run tests with interactive UI
 pnpm test:coverage # Generate code coverage report
+pnpm test:e2e      # Run Playwright end-to-end tests (headless Chromium)
 ```
 
 ### Code Quality

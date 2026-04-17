@@ -35,7 +35,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 
 generated: 2026-04-10
-last_updated: 2026-04-16
+last_updated: 2026-04-17
 project: todo-sdd-bmad
 project_key: NOKEY
 tracking_system: file-system
@@ -59,6 +59,6 @@ development_status:
   epic-3: in-progress
   3-1-run-the-product-locally-with-a-clear-development-workflow: review
   3-2-add-unit-and-integration-test-coverage-for-the-core-todo-flows: review
-  3-3-add-end-to-end-coverage-for-core-user-journeys: ready-for-dev
+  3-3-add-end-to-end-coverage-for-core-user-journeys: review
   3-4-package-the-application-for-reproducible-docker-based-execution: ready-for-dev
   epic-3-retrospective: optional
