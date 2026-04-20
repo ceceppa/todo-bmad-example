@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<coverage generated="1776700982042" clover="3.2.0">
-  <project timestamp="1776700982042" name="All files">
-    <metrics statements="3677" coveredstatements="3619" conditionals="646" coveredconditionals="601" methods="59" coveredmethods="57" elements="4382" coveredelements="4277" complexity="0" loc="3677" ncloc="3677" packages="11" files="46" classes="46"/>
+<coverage generated="1776701012652" clover="3.2.0">
+  <project timestamp="1776701012652" name="All files">
+    <metrics statements="3707" coveredstatements="3619" conditionals="647" coveredconditionals="601" methods="60" coveredmethods="57" elements="4414" coveredelements="4277" complexity="0" loc="3707" ncloc="3707" packages="12" files="47" classes="47"/>
     <package name="src">
       <metrics statements="45" coveredstatements="45" conditionals="7" coveredconditionals="7" methods="1" coveredmethods="1"/>
       <file name="middleware.ts" path="/Users/asenese/Projects/bmad-mano/todo-sdd-bmad/src/middleware.ts">
@@ -1160,6 +1160,42 @@
         <line num="52" count="17" type="stmt"/>
         <line num="53" count="17" type="stmt"/>
         <line num="54" count="1" type="stmt"/>
+      </file>
+    </package>
+    <package name="tests.e2e">
+      <metrics statements="30" coveredstatements="0" conditionals="1" coveredconditionals="0" methods="1" coveredmethods="0"/>
+      <file name="accessibility-wcag-aa.spec.ts" path="/Users/asenese/Projects/bmad-mano/todo-sdd-bmad/tests/e2e/accessibility-wcag-aa.spec.ts">
+        <metrics statements="30" coveredstatements="0" conditionals="1" coveredconditionals="0" methods="1" coveredmethods="0"/>
+        <line num="1" count="0" type="cond" truecount="0" falsecount="1"/>
+        <line num="2" count="0" type="stmt"/>
+        <line num="4" count="0" type="stmt"/>
+        <line num="5" count="0" type="stmt"/>
+        <line num="6" count="0" type="stmt"/>
+        <line num="7" count="0" type="stmt"/>
+        <line num="8" count="0" type="stmt"/>
+        <line num="10" count="0" type="stmt"/>
+        <line num="11" count="0" type="stmt"/>
+        <line num="12" count="0" type="stmt"/>
+        <line num="13" count="0" type="stmt"/>
+        <line num="15" count="0" type="stmt"/>
+        <line num="16" count="0" type="stmt"/>
+        <line num="17" count="0" type="stmt"/>
+        <line num="18" count="0" type="stmt"/>
+        <line num="20" count="0" type="stmt"/>
+        <line num="21" count="0" type="stmt"/>
+        <line num="23" count="0" type="stmt"/>
+        <line num="24" count="0" type="stmt"/>
+        <line num="26" count="0" type="stmt"/>
+        <line num="27" count="0" type="stmt"/>
+        <line num="29" count="0" type="stmt"/>
+        <line num="30" count="0" type="stmt"/>
+        <line num="32" count="0" type="stmt"/>
+        <line num="33" count="0" type="stmt"/>
+        <line num="34" count="0" type="stmt"/>
+        <line num="35" count="0" type="stmt"/>
+        <line num="37" count="0" type="stmt"/>
+        <line num="38" count="0" type="stmt"/>
+        <line num="39" count="0" type="stmt"/>
       </file>
     </package>
     <package name="tests.integration">
