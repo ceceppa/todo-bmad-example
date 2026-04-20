@@ -256,4 +256,112 @@ describe('TodoItem', () => {
             screen.getByRole('button', { name: 'Delete task: Test task' })
         ).toBeDisabled();
     });
+
+    it('shows deleting status message when only delete is loading', () => {
+        updateMutationState.loading = false;
+        deleteMutationState.loading = true;
+
+        renderTodoItem(mockTodo);
+
+        expect(screen.getByText('Deleting task: Test task.')).toBeInTheDocument();
+    });
+
+    it('does not execute mutations while already loading', () => {
+        updateMutationState.loading = true;
+        deleteMutationState.loading = true;
+
+        renderTodoItem(mockTodo);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Mark complete: Test task' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Delete task: Test task' }));
+
+        expect(updateExecuteMock).not.toHaveBeenCalled();
+        expect(deleteExecuteMock).not.toHaveBeenCalled();
+    });
+
+    it('falls back to generic update error for non-Error throws', async () => {
+        updateExecuteMock.mockRejectedValueOnce('timeout');
+
+        renderTodoItem(mockTodo);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Mark complete: Test task' }));
+
+        await waitFor(() => {
+            expect(screen.getByText('Failed to update task. Try again?')).toBeInTheDocument();
+        });
+    });
+
+    it('falls back to generic delete error for non-Error throws', async () => {
+        deleteExecuteMock.mockRejectedValueOnce('timeout');
+
+        renderTodoItem(mockTodo);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Delete task: Test task' }));
+
+        await waitFor(() => {
+            expect(screen.getByText('Failed to delete task. Try again?')).toBeInTheDocument();
+        });
+    });
+
+    it('announces completion, reopen, and delete actions', async () => {
+        const onAnnounce = vi.fn();
+
+        updateExecuteMock
+            .mockResolvedValueOnce({ data: { ...mockTodo, completed: true } })
+            .mockResolvedValueOnce({ data: { ...mockTodo, completed: false } });
+        deleteExecuteMock.mockResolvedValueOnce({ data: { success: true, id: mockTodo.id } });
+
+        const originalRequestAnimationFrame = globalThis.requestAnimationFrame;
+        vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+            callback(0);
+            return 0;
+        });
+
+        render(
+            <ul>
+                <TodoItem todo={mockTodo} onAnnounce={onAnnounce} />
+                <TodoItem todo={completedTodo} onAnnounce={onAnnounce} />
+            </ul>
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: 'Mark complete: Test task' }));
+        await waitFor(() => {
+            expect(onAnnounce).toHaveBeenCalledWith('Completed task: Test task.');
+        });
+
+        fireEvent.click(screen.getByRole('button', { name: 'Mark incomplete: Test task' }));
+        await waitFor(() => {
+            expect(onAnnounce).toHaveBeenCalledWith('Reopened task: Test task.');
+        });
+
+        fireEvent.click(screen.getAllByRole('button', { name: 'Delete task: Test task' })[0]);
+        await waitFor(() => {
+            expect(onAnnounce).toHaveBeenCalledWith('Deleted task: Test task.');
+        });
+
+        vi.stubGlobal('requestAnimationFrame', originalRequestAnimationFrame);
+    });
+
+    it('handles undefined current cache in optimistic callbacks', async () => {
+        updateExecuteMock.mockResolvedValue({ data: { ...mockTodo, completed: true } });
+        deleteExecuteMock.mockResolvedValue({ data: { success: true, id: mockTodo.id } });
+
+        renderTodoItem(mockTodo);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Mark complete: Test task' }));
+        await waitFor(() => {
+            expect(updateExecuteMock).toHaveBeenCalledTimes(1);
+        });
+
+        const updateOptions = updateExecuteMock.mock.calls[0][1];
+        expect(updateOptions.optimisticData(undefined)).toEqual({ data: [] });
+
+        fireEvent.click(screen.getByRole('button', { name: 'Delete task: Test task' }));
+        await waitFor(() => {
+            expect(deleteExecuteMock).toHaveBeenCalledTimes(1);
+        });
+
+        const deleteOptions = deleteExecuteMock.mock.calls[0][1];
+        expect(deleteOptions.optimisticData(undefined)).toEqual({ data: [] });
+    });
 });
