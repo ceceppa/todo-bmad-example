@@ -25,6 +25,8 @@ export default defineConfig({
         'tailwind.config.ts',
         '.next/**',
         'node_modules/**',
+        'tests/e2e/todo-journeys.spec.ts',
+        'playwright.config.ts'
       ],
     },
   },

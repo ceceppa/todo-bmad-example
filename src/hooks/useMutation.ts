@@ -1,4 +1,5 @@
 import useSWRMutation from 'swr/mutation';
+import { useMemo } from 'react';
 import { useSWRConfig } from 'swr';
 import {
   buildApiUrl,
@@ -9,20 +10,28 @@ import {
 type HttpMethod = 'POST' | 'PUT' | 'DELETE' | 'PATCH';
 
 interface UseMutationConfig {
-  path: string;
+  path?: string;
+  url?: string;
   cacheKeyPath?: string;
   method?: HttpMethod;
   revalidatePaths?: string[];
+  optimisticData?: unknown | ((currentData: unknown) => unknown);
 }
 
 export function useMutation<ReturnType, BodyType>({
   path,
+  url,
   cacheKeyPath,
   method = 'POST',
   revalidatePaths = [],
+  optimisticData,
 }: UseMutationConfig) {
-  const requestUrl = buildApiUrl(path);
-  const cacheKey = buildApiUrl(cacheKeyPath ?? path);
+  const resolvedPath = path ?? url;
+  const requestUrl = useMemo(() => buildApiUrl(resolvedPath), [resolvedPath]);
+  const cacheKey = useMemo(
+    () => (cacheKeyPath ? buildApiUrl(cacheKeyPath) : requestUrl),
+    [cacheKeyPath, requestUrl]
+  );
   const { mutate } = useSWRConfig();
 
   type MutationArg = { body?: BodyType; method: HttpMethod };
@@ -42,6 +51,19 @@ export function useMutation<ReturnType, BodyType>({
     const contentType = response.headers.get('content-type') ?? '';
     if (contentType.includes('application/json')) {
       payload = await response.json();
+    } else {
+      const textPayload = await response.text();
+      if (!textPayload) {
+        payload = null;
+      } else {
+        try {
+          payload = JSON.parse(textPayload);
+        } catch {
+          if (response.ok) {
+            throw new Error('Invalid JSON response');
+          }
+        }
+      }
     }
 
     if (!response.ok) {
@@ -68,13 +90,24 @@ export function useMutation<ReturnType, BodyType>({
   };
 
   return {
-    data: data ?? null,
+    data,
+    isMutating,
     loading: isMutating,
-    error: error ?? null,
+    error,
     execute: async (body?: BodyType, options?: ExecuteOptions) => {
+      const throwOnErrorByDefault = optimisticData ? false : true;
+      const triggerOptions = options
+        ? ({
+          throwOnError: throwOnErrorByDefault,
+          ...options,
+        } as Parameters<typeof trigger>[1])
+        : throwOnErrorByDefault === false
+          ? ({ throwOnError: false } as Parameters<typeof trigger>[1])
+          : undefined;
+
       const result = await trigger(
         { body, method },
-        options as Parameters<typeof trigger>[1]
+        triggerOptions
       );
 
       await Promise.all(
