@@ -27,7 +27,7 @@ export function TodoList() {
 
   if (loading && !data) {
     return (
-      <div className="py-12 text-center text-calm-text-tertiary" role="status" aria-live="polite">
+      <div className="py-12 text-center text-calm-text-secondary" role="status" aria-live="polite">
         Loading tasks...
       </div>
     );

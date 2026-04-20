@@ -55,7 +55,10 @@ function renderTodoItem(todo: Todo) {
 }
 
 function mockTodoListResponse(todo: Todo): ApiResponse<Todo[]> {
-    return { data: [todo] };
+    return {
+        success: true,
+        data: [todo],
+    };
 }
 
 function setupMutationMocks() {
@@ -136,10 +139,12 @@ describe('TodoItem', () => {
         const currentResponse = mockTodoListResponse(mockTodo);
 
         expect(executeOptions.optimisticData(currentResponse)).toEqual({
+            success: true,
             data: [{ ...mockTodo, completed: true }],
         });
 
         expect(executeOptions.populateCache({ data: serverTodo }, currentResponse)).toEqual({
+            success: true,
             data: [serverTodo],
         });
     });
@@ -206,8 +211,8 @@ describe('TodoItem', () => {
         const executeOptions = deleteExecuteMock.mock.calls[0][1];
         const currentResponse = mockTodoListResponse(mockTodo);
 
-        expect(executeOptions.optimisticData(currentResponse)).toEqual({ data: [] });
-        expect(executeOptions.populateCache({ data: { success: true, id: mockTodo.id } }, currentResponse)).toEqual({ data: [] });
+        expect(executeOptions.optimisticData(currentResponse)).toEqual({ success: true, data: [] });
+        expect(executeOptions.populateCache({ data: { success: true, id: mockTodo.id } }, currentResponse)).toEqual({ success: true, data: [] });
     });
 
     it('shows a delete error and keeps the row visible', async () => {
@@ -248,22 +253,12 @@ describe('TodoItem', () => {
 
         renderTodoItem(mockTodo);
 
-        expect(screen.getByText('Updating task: Test task.')).toBeInTheDocument();
         expect(
             screen.getByRole('button', { name: 'Mark complete: Test task' })
         ).toBeDisabled();
         expect(
             screen.getByRole('button', { name: 'Delete task: Test task' })
         ).toBeDisabled();
-    });
-
-    it('shows deleting status message when only delete is loading', () => {
-        updateMutationState.loading = false;
-        deleteMutationState.loading = true;
-
-        renderTodoItem(mockTodo);
-
-        expect(screen.getByText('Deleting task: Test task.')).toBeInTheDocument();
     });
 
     it('does not execute mutations while already loading', () => {
@@ -354,7 +349,7 @@ describe('TodoItem', () => {
         });
 
         const updateOptions = updateExecuteMock.mock.calls[0][1];
-        expect(updateOptions.optimisticData(undefined)).toEqual({ data: [] });
+        expect(updateOptions.optimisticData(undefined)).toEqual({ success: true, data: [] });
 
         fireEvent.click(screen.getByRole('button', { name: 'Delete task: Test task' }));
         await waitFor(() => {
@@ -362,6 +357,6 @@ describe('TodoItem', () => {
         });
 
         const deleteOptions = deleteExecuteMock.mock.calls[0][1];
-        expect(deleteOptions.optimisticData(undefined)).toEqual({ data: [] });
+        expect(deleteOptions.optimisticData(undefined)).toEqual({ success: true, data: [] });
     });
 });

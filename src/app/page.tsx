@@ -24,7 +24,7 @@ export default function Home() {
         {/* Suspense boundary for list loading state */}
         <Suspense
           fallback={
-            <div className="text-center py-12 text-calm-text-tertiary">
+            <div className="text-center py-12 text-calm-text-secondary">
               Loading tasks...
             </div>
           }

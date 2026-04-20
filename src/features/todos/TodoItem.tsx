@@ -24,7 +24,10 @@ function normalizeTodoListResponse(
   response?: TodoListResponse
 ): TodoListSuccessResponse {
   if (!response || !('data' in response) || !response.data) {
-    return { data: [] };
+    return {
+      success: true,
+      data: [],
+    };
   }
 
   return response;
@@ -37,6 +40,7 @@ function mapTodoListResponse(
   const normalizedResponse = normalizeTodoListResponse(response);
 
   return {
+    success: true,
     data: transform(normalizedResponse.data),
   } satisfies ApiResponse<Todo[]>;
 }
@@ -88,12 +92,6 @@ export function TodoItem({
     month: 'short',
     day: 'numeric',
   });
-
-  const actionStatusMessage = updateTodo.loading
-    ? `Updating task: ${todo.title}.`
-    : deleteTodo.loading
-      ? `Deleting task: ${todo.title}.`
-      : null;
 
   const moveFocusAfterDelete = useCallback(() => {
     const listElement = rowRef.current?.parentElement;
@@ -260,15 +258,6 @@ export function TodoItem({
             {todo.completed ? 'Completed' : 'Active'}
           </span>
         </div>
-
-        <p
-          className="mt-2 text-sm text-calm-text-secondary"
-          role="status"
-          aria-live="polite"
-          aria-atomic="true"
-        >
-          {actionStatusMessage}
-        </p>
 
         {/* Error message with retry option */}
         {error && (

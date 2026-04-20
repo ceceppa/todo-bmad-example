@@ -81,8 +81,11 @@ export function TaskCaptureInput() {
           }
 
           // Replace optimistic ID with server ID
-          const todos = currentResponse?.data ?? [];
+          const todos = Array.isArray(currentResponse?.data)
+            ? currentResponse.data
+            : [];
           return {
+            success: true,
             data: [
               ...todos.filter((todo) => todo.id !== -1),
               result.data,
@@ -90,9 +93,16 @@ export function TaskCaptureInput() {
           } satisfies ApiResponse<Todo[]>;
         },
         {
-          optimisticData: (currentResponse?: ApiResponse<Todo[]> | undefined) => ({
-            data: [...(currentResponse?.data ?? []), optimisticTodo],
-          }),
+          optimisticData: (currentResponse?: ApiResponse<Todo[]> | undefined) => {
+            const todos = Array.isArray(currentResponse?.data)
+              ? currentResponse.data
+              : [];
+
+            return {
+              success: true,
+              data: [...todos, optimisticTodo],
+            } satisfies ApiResponse<Todo[]>;
+          },
           rollbackOnError: true,
           revalidate: false,
         }
