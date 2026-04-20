@@ -2,6 +2,7 @@ import { NextResponse, NextRequest } from 'next/server';
 import { z } from 'zod';
 import { todoRepository } from '@/lib/todoRepository';
 import { successResponse, errorResponse } from '@/lib/apiResponse';
+import { getErrorDetails, logError } from '@/lib/errorHandler';
 
 /**
  * Update todo validation schema
@@ -64,13 +65,9 @@ export async function PUT(
 
     return NextResponse.json(successResponse(updatedTodo), { status: 200 });
   } catch (error) {
-    console.error('Error updating todo:', error);
-    const errorMessage =
-      error instanceof Error ? error.message : 'Failed to update todo';
+    logError('PUT /api/todos/[id]', error);
     return NextResponse.json(
-      errorResponse('UPDATE_ERROR', 'Failed to update task', {
-        cause: errorMessage,
-      }),
+      errorResponse('UPDATE_ERROR', 'Failed to update task', getErrorDetails(error)),
       { status: 500 }
     );
   }
@@ -114,13 +111,9 @@ export async function DELETE(
       { status: 200 }
     );
   } catch (error) {
-    console.error('Error deleting todo:', error);
-    const errorMessage =
-      error instanceof Error ? error.message : 'Failed to delete todo';
+    logError('DELETE /api/todos/[id]', error);
     return NextResponse.json(
-      errorResponse('DELETE_ERROR', 'Failed to delete task', {
-        cause: errorMessage,
-      }),
+      errorResponse('DELETE_ERROR', 'Failed to delete task', getErrorDetails(error)),
       { status: 500 }
     );
   }

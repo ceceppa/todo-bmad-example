@@ -2,6 +2,7 @@ import { NextResponse, NextRequest } from 'next/server';
 import { z } from 'zod';
 import { todoRepository } from '@/lib/todoRepository';
 import { successResponse, errorResponse } from '@/lib/apiResponse';
+import { getErrorDetails, logError } from '@/lib/errorHandler';
 
 /**
  * Create todo validation schema
@@ -26,13 +27,9 @@ export async function GET() {
     const todos = await todoRepository.findAll();
     return NextResponse.json(successResponse(todos), { status: 200 });
   } catch (error) {
-    console.error('Error fetching todos:', error);
-    const errorMessage =
-      error instanceof Error ? error.message : 'Failed to fetch todos';
+    logError('GET /api/todos', error);
     return NextResponse.json(
-      errorResponse('FETCH_ERROR', 'Failed to fetch todos', {
-        cause: errorMessage,
-      }),
+      errorResponse('FETCH_ERROR', 'Failed to fetch todos', getErrorDetails(error)),
       { status: 500 }
     );
   }
@@ -67,13 +64,9 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(successResponse(newTodo), { status: 201 });
   } catch (error) {
-    console.error('Error creating todo:', error);
-    const errorMessage =
-      error instanceof Error ? error.message : 'Failed to create todo';
+    logError('POST /api/todos', error);
     return NextResponse.json(
-      errorResponse('CREATE_ERROR', 'Failed to create task', {
-        cause: errorMessage,
-      }),
+      errorResponse('CREATE_ERROR', 'Failed to create task', getErrorDetails(error)),
       { status: 500 }
     );
   }

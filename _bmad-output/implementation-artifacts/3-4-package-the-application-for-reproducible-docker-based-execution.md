@@ -77,8 +77,13 @@ So that the full stack can be started and verified consistently in local environ
   - npm run build: passed
   - npm run lint: passed
   - npm test -- --run: 130/130 tests passed
-  - Docker CLI check: unavailable in this environment (command exited with code 127), so docker compose up could not be executed here
-- Review note: static configuration, build, lint, and test validation are complete; live container startup should be verified in an environment with Docker installed.
+  - docker compose up -d: passed (container started)
+  - docker compose ps: passed (service healthy on port 3000)
+  - curl GET /api/todos: passed (HTTP 200)
+  - curl POST /api/todos: passed (task created)
+  - docker compose restart app + curl GET /api/todos: passed (data persisted across restart)
+  - docker compose logs --tail=100 app: passed (no runtime errors; only npm update notice)
+  - docker compose down: passed
 
 ### Debug Log
 
@@ -86,15 +91,16 @@ So that the full stack can be started and verified consistently in local environ
 - 2026-04-17: Added Next.js standalone output, Dockerfile, compose workflow, Docker env file, and container entrypoint.
 - 2026-04-17: Updated README with Docker usage and verification guidance.
 - 2026-04-17: Corrected Dockerfile to ensure Prisma schema is present during dependency installation and client generation.
-- 2026-04-17: Validated build, lint, and test suites; Docker runtime validation blocked by missing Docker CLI in the current environment.
-- 2026-04-17: Story moved to review.
+- 2026-04-20: Fixed container build native binary issues by explicitly installing Linux-native packages for lightningcss and @tailwindcss/oxide in Docker deps stage.
+- 2026-04-20: Executed full docker compose smoke validation (startup, health, API reachability, persistence across restart, logs, shutdown) successfully.
+- 2026-04-20: Story remains in review with runtime validation evidence captured.
 
 ## File List
 
 - _bmad-output/implementation-artifacts/3-4-package-the-application-for-reproducible-docker-based-execution.md (created and finalized)
 - _bmad-output/implementation-artifacts/sprint-status.yaml (updated story state)
 - next.config.ts (enabled standalone output)
-- Dockerfile (created)
+- Dockerfile (created and updated for Linux native CSS build dependencies)
 - docker-compose.yml (created)
 - .dockerignore (created)
 - .env.docker (created)
@@ -110,8 +116,9 @@ So that the full stack can be started and verified consistently in local environ
 
 - [2026-04-17] Story artifact created and marked ready-for-dev.
 - [2026-04-17] Implemented Docker packaging for reproducible local execution, validated build/lint/tests, and moved story to review.
+- [2026-04-20] Completed real docker compose runtime validation (health, API checks, persistence, logs, shutdown) and documented results.
 
 ## Status
 
 **Current:** review
-**Last Updated:** 2026-04-17
+**Last Updated:** 2026-04-20
